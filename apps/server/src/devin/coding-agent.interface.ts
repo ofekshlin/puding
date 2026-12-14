@@ -38,6 +38,7 @@ export interface StartSessionInput {
   repo?: string;
   intent: AgentIntent;
   mode?: AgentMode;
+  model?: string;
 }
 
 export interface ListSessionsOptions {
