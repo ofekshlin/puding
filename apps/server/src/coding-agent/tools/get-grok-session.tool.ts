@@ -58,10 +58,16 @@ export class GetGrokSessionTool extends GeminiTool {
       },
     );
     const latest = [...messages].reverse().find((m) => m.from === "agent");
-    const hasDilemma =
+    const parsedDilemma =
       latest &&
-      (session.state === "waiting_for_user" || session.state === "finished") &&
-      Boolean(this.dilemmas.parse(latest.text));
+      (session.state === "waiting_for_user" || session.state === "finished")
+        ? this.dilemmas.parse(latest.text)
+        : undefined;
+    const hasDilemma = Boolean(
+      parsedDilemma &&
+        (session.state === "waiting_for_user" ||
+          parsedDilemma.question.includes("?")),
+    );
     const effectiveSession: AgentSession = hasDilemma
       ? { ...session, state: "waiting_for_user" }
       : session;
