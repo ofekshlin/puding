@@ -5,50 +5,45 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { devinCard, sessionCard } from "../devin-card";
-import {
-  AgentIntent,
-  AgentMode,
-  CodingAgentService,
-} from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
+import { AgentIntent, CodingAgentService } from "../coding-agent.interface";
+import { grokCard, sessionCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
-import { spokenState } from "./devin-tool.helpers";
+import { spokenState } from "./grok-tool.helpers";
 
 @Injectable()
-export class StartDevinSessionTool extends GeminiTool {
-  readonly name = "start_devin_session";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class StartGrokSessionTool extends GeminiTool {
+  readonly name = "start_grok_session";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Starts a new Devin coding agent session. Call first with confirmed=false to get a read-back, read it to the user, and call again with confirmed=true only after they agree. Starting a session costs money.",
+      "Starts a new Grok Build Cloud Agent session. Call first with confirmed=false to get a read-back, read it to the user, and call again with confirmed=true only after they agree. Starting a session uses Grok Build credits.",
     parameters: {
       type: "OBJECT",
       properties: {
         task: {
           type: "STRING",
           description:
-            "What Devin should do, in the user's words, with every detail they gave.",
+            "What Grok should do, in the user's words, with every detail they gave.",
         },
         intent: {
           type: "STRING",
           enum: ["plan", "build"],
           description:
-            "'plan' (default): Devin investigates and sends a plan, then waits for approval. 'build': Devin implements and opens a PR.",
+            "'plan' (default): Grok investigates and sends a plan, then waits for approval. 'build': Grok implements and opens a PR.",
         },
         repo: {
           type: "STRING",
           description:
             "Optional repository: a spoken alias like 'puding' or 'owner/name'. Omit for the default repo.",
         },
-        mode: {
+        model: {
           type: "STRING",
-          enum: ["normal", "fast", "lite", "ultra", "fusion"],
           description:
-            "Optional Devin mode. Omit unless the user asks for one.",
+            "Optional Grok model override (e.g. 'grok-4.7'). Omit unless the user asks for a specific model.",
         },
         confirmed: {
           type: "BOOLEAN",
@@ -74,7 +69,7 @@ export class StartDevinSessionTool extends GeminiTool {
       task: string;
       intent?: AgentIntent;
       repo?: string;
-      mode?: AgentMode;
+      model?: string;
       confirmed?: boolean;
     },
     context?: ToolContext,
@@ -83,13 +78,13 @@ export class StartDevinSessionTool extends GeminiTool {
     const task = (args.task ?? "").trim();
     const repoLabel =
       args.repo?.trim() ||
-      this.configService.getDevinDefaultRepo() ||
+      this.configService.getGrokDefaultRepo() ||
       "the default repo";
 
     if (args.confirmed !== true) {
-      const readBack = `Start a Devin ${intent} session on ${repoLabel}: "${task}"?`;
+      const readBack = `Start a Grok ${intent} session on ${repoLabel}: "${task}"?`;
       return {
-        clientIntegration: devinCard({
+        clientIntegration: grokCard({
           kind: "confirm",
           action: "start",
           readBack,
@@ -109,7 +104,7 @@ export class StartDevinSessionTool extends GeminiTool {
         task,
         intent,
         repo: args.repo,
-        mode: args.mode,
+        model: args.model,
       },
     );
     this.resolver.setFocus(context, session);

@@ -4,26 +4,26 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { sessionCard } from "../devin-card";
 import { CodingAgentService } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
+import { sessionCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
 import {
   SESSION_ARG,
   spokenState,
   unresolvedOutput,
-} from "./devin-tool.helpers";
+} from "./grok-tool.helpers";
 
 @Injectable()
-export class MessageDevinSessionTool extends GeminiTool {
-  readonly name = "message_devin_session";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class MessageGrokSessionTool extends GeminiTool {
+  readonly name = "message_grok_session";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Sends a message to a Devin session: approving a plan ('go ahead'), answering, or steering. Wakes the session if it is asleep.",
+      "Sends a message to a Grok session: approving a plan ('go ahead'), answering, or steering an active run. Starts a follow-up run if the agent is idle.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -31,7 +31,7 @@ export class MessageDevinSessionTool extends GeminiTool {
         message: {
           type: "STRING",
           description:
-            "The message for Devin, keeping every detail and condition the user gave.",
+            "The message for Grok, keeping every detail and condition the user gave.",
         },
       },
       required: ["session", "message"],

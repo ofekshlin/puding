@@ -1,7 +1,7 @@
 import { CredentialStore } from "../credentials/credential-store";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "../config/config.service";
-import { CodingAgentError } from "./coding-agent.interface";
+import { CodingAgentError } from "../coding-agent/coding-agent.interface";
 import { DevinService } from "./devin.service";
 
 const BASE = "https://api.devin.ai/v3/organizations/org-test";

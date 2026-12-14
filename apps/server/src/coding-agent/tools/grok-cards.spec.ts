@@ -3,18 +3,18 @@ import { AgentSession, CodingAgentService } from "../coding-agent.interface";
 import { DilemmaParser } from "../dilemma-parser.service";
 import { SessionResolver } from "../session-resolver.service";
 import { SpokenReader } from "../spoken-reader.service";
-import { GetDevinSessionTool } from "./get-devin-session.tool";
-import { ListDevinSessionsTool } from "./list-devin-sessions.tool";
-import { ReadDevinMessageTool } from "./read-devin-message.tool";
-import { StartDevinSessionTool } from "./start-devin-session.tool";
-import { StopDevinSessionTool } from "./stop-devin-session.tool";
+import { GetGrokSessionTool } from "./get-grok-session.tool";
+import { ListGrokSessionsTool } from "./list-grok-sessions.tool";
+import { ReadGrokMessageTool } from "./read-grok-message.tool";
+import { StartGrokSessionTool } from "./start-grok-session.tool";
+import { StopGrokSessionTool } from "./stop-grok-session.tool";
 
 const dark: AgentSession = {
-  id: "devin-dark",
+  id: "bc-dark",
   title: "Add dark mode toggle",
   state: "waiting_for_user",
-  url: "https://app.devin.ai/sessions/dark",
-  tags: ["puding"],
+  url: "https://build.grok.com/agents/bc-dark",
+  tags: [],
   pullRequests: [{ url: "https://github.com/o/r/pull/1", state: "open" }],
   updatedAt: 0,
 };
@@ -22,7 +22,7 @@ const dark: AgentSession = {
 const PLAN = "## Stage 1\nOne.\n## Stage 2\nTwo.";
 const QUESTION = "Which one?\nA) Postgres\nB) SQLite\nI recommend option B.";
 
-describe("Devin client cards", () => {
+describe("Grok client cards", () => {
   const ctx = { sessionId: "conv", userId: "u1" };
   let agent: jest.Mocked<CodingAgentService>;
   let resolver: SessionResolver;
@@ -43,20 +43,20 @@ describe("Devin client cards", () => {
     } as any;
     resolver = new SessionResolver(agent);
     config = {
-      getDevinDefaultRepo: jest.fn().mockReturnValue("ofekshlin/puding"),
+      getGrokDefaultRepo: jest.fn().mockReturnValue("ofekshlin/puding"),
     } as any;
   });
 
   it("shows a pending confirm card, then the started session", async () => {
-    const tool = new StartDevinSessionTool(agent, resolver, config);
+    const tool = new StartGrokSessionTool(agent, resolver, config);
     const pending = await tool.execute({ task: "Add dark mode" }, ctx);
     expect(pending.clientIntegration).toEqual({
-      type: "devin",
+      type: "grok",
       data: {
         kind: "confirm",
         action: "start",
         readBack:
-          'Start a Devin plan session on ofekshlin/puding: "Add dark mode"?',
+          'Start a Grok plan session on ofekshlin/puding: "Add dark mode"?',
       },
     });
 
@@ -74,7 +74,7 @@ describe("Devin client cards", () => {
   });
 
   it("shows numbered list rows matching the spoken ordinals", async () => {
-    const { clientIntegration } = await new ListDevinSessionsTool(
+    const { clientIntegration } = await new ListGrokSessionsTool(
       agent,
       resolver,
     ).execute({}, ctx);
@@ -87,10 +87,11 @@ describe("Devin client cards", () => {
     });
   });
 
-  it("puts Devin's full latest message on the session card", async () => {
-    const { clientIntegration } = await new GetDevinSessionTool(
+  it("puts Grok's full latest message on the session card", async () => {
+    const { clientIntegration } = await new GetGrokSessionTool(
       agent,
       resolver,
+      new DilemmaParser(),
     ).execute({ session: "it" }, ctx);
     expect(clientIntegration?.data).toMatchObject({
       kind: "session",
@@ -99,7 +100,7 @@ describe("Devin client cards", () => {
   });
 
   it("marks the stopped session on the card after confirmation", async () => {
-    const tool = new StopDevinSessionTool(agent, resolver);
+    const tool = new StopGrokSessionTool(agent, resolver);
     const pending = await tool.execute({ session: "it" }, ctx);
     expect(pending.clientIntegration?.data).toMatchObject({
       kind: "confirm",
@@ -114,7 +115,7 @@ describe("Devin client cards", () => {
   });
 
   it("highlights the section being read and shows question options", async () => {
-    const tool = new ReadDevinMessageTool(
+    const tool = new ReadGrokMessageTool(
       agent,
       resolver,
       new SpokenReader(),
