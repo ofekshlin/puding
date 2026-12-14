@@ -70,40 +70,40 @@ describe("PostgresCredentialStore", () => {
 
   it("upserts, invalidates its cache, and lists summaries without secrets", async () => {
     const s = store();
-    const base = { provider: "devin" as const, kind: "static_token" as const };
+    const base = { provider: "grok" as const, kind: "static_token" as const };
     await s.save(userId, {
       ...base,
-      secret: { apiKey: "cog_1", orgId: "org-1" },
+      secret: { apiKey: "grok_1" },
       settings: {},
     });
-    expect((await s.get(userId, "devin"))?.secret.apiKey).toBe("cog_1");
+    expect((await s.get(userId, "grok"))?.secret.apiKey).toBe("grok_1");
 
     await s.save(userId, {
       ...base,
-      secret: { apiKey: "cog_2", orgId: "org-1" },
+      secret: { apiKey: "grok_2" },
       settings: { defaultRepo: "o/r" },
     });
-    expect((await s.get(userId, "devin"))?.secret.apiKey).toBe("cog_2");
+    expect((await s.get(userId, "grok"))?.secret.apiKey).toBe("grok_2");
 
-    await s.markError(userId, "devin", "Devin rejected the token");
+    await s.markError(userId, "grok", "Grok rejected the token");
     const [summary] = await s.listConnected(userId);
     expect(summary).toMatchObject({
-      provider: "devin",
+      provider: "grok",
       source: "db",
       settings: { defaultRepo: "o/r" },
-      lastError: "Devin rejected the token",
+      lastError: "Grok rejected the token",
     });
-    expect(JSON.stringify(summary)).not.toContain("cog_2");
+    expect(JSON.stringify(summary)).not.toContain("grok_2");
 
     await s.save(userId, {
       ...base,
-      secret: { apiKey: "cog_3", orgId: "org-1" },
+      secret: { apiKey: "grok_3" },
       settings: {},
     });
     expect((await s.listConnected(userId))[0].lastError).toBeUndefined();
 
-    await s.delete(userId, "devin");
-    expect(await s.get(userId, "devin")).toBeNull();
+    await s.delete(userId, "grok");
+    expect(await s.get(userId, "grok")).toBeNull();
     expect(await s.listConnected(userId)).toEqual([]);
   });
 

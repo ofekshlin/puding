@@ -6,7 +6,6 @@ import { GeminiTool } from "./gemini-tool.interface";
 const PROVIDER_NAMES: Record<Provider, string> = {
   notion: "Notion",
   spotify: "Spotify",
-  devin: "Devin",
   grok: "Grok",
 };
 

@@ -13,11 +13,8 @@ import { PostgresCredentialStore } from "./postgres-credential-store";
 const envConfig = {
   getNotionToken: () => "ntn_env",
   getSpotifyRefreshToken: () => "rt_env",
-  getDevinApiKey: () => undefined,
-  getDevinOrgId: () => undefined,
   getGrokApiKey: () => undefined,
   isPreview: () => false,
-  isDevinEnabledInPreview: () => false,
   isGrokEnabledInPreview: () => false,
 } as unknown as ConfigService;
 

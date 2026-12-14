@@ -47,7 +47,7 @@ export const connections = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider", {
-      enum: ["spotify", "notion", "devin", "grok"],
+      enum: ["spotify", "notion", "grok"],
     }).notNull(),
     kind: text("kind", {
       enum: ["oauth", "static_token", "disconnected"],

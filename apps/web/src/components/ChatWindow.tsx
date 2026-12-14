@@ -97,7 +97,7 @@ const SearchCard: React.FC<IntegrationCardProps> = ({ data }) => (
   </div>
 );
 
-const DEVIN_STATE_LABELS: Record<string, string> = {
+const GROK_STATE_LABELS: Record<string, string> = {
   working: "Working",
   waiting_for_user: "Needs you",
   waiting_for_approval: "Needs approval",
@@ -109,13 +109,13 @@ const DEVIN_STATE_LABELS: Record<string, string> = {
 const safeHref = (url?: string) =>
   url && /^https:\/\//.test(url) ? url : undefined;
 
-const DevinStateBadge: React.FC<{ state: string }> = ({ state }) => (
-  <span className={`badge devin-badge devin-state-${state}`}>
-    {DEVIN_STATE_LABELS[state] ?? state}
+const GrokStateBadge: React.FC<{ state: string }> = ({ state }) => (
+  <span className={`badge grok-badge grok-state-${state}`}>
+    {GROK_STATE_LABELS[state] ?? state}
   </span>
 );
 
-const DevinHeader: React.FC<{
+const GrokHeader: React.FC<{
   title: string;
   children?: React.ReactNode;
 }> = ({ title, children }) => (
@@ -126,42 +126,42 @@ const DevinHeader: React.FC<{
   </div>
 );
 
-const DevinOpenLink: React.FC<{ url?: string }> = ({ url }) => {
+const GrokOpenLink: React.FC<{ url?: string }> = ({ url }) => {
   const href = safeHref(url);
   return href ? (
     <a
-      className="devin-open-link"
+      className="grok-open-link"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
     >
-      Open in Devin
+      Open in Grok Build
     </a>
   ) : null;
 };
 
-const DevinSessionCard: React.FC<IntegrationCardProps> = ({ data }) => {
+const GrokSessionCard: React.FC<IntegrationCardProps> = ({ data }) => {
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="integration-card devin-card">
-      <DevinHeader title="Devin Session">
-        <DevinStateBadge state={data.state} />
-      </DevinHeader>
+    <div className="integration-card grok-card">
+      <GrokHeader title="Grok Agent">
+        <GrokStateBadge state={data.state} />
+      </GrokHeader>
       <div className="card-body">
-        <strong className="devin-title">{data.title}</strong>
+        <strong className="grok-title">{data.title}</strong>
         {data.stateReason && (
-          <span className="devin-muted">{data.stateReason}</span>
+          <span className="grok-muted">{data.stateReason}</span>
         )}
         {data.latestMessage && (
           <>
             <div
-              className={`devin-message ${expanded ? "expanded" : "collapsed"}`}
+              className={`grok-message ${expanded ? "expanded" : "collapsed"}`}
             >
               {data.latestMessage}
             </div>
             <button
               type="button"
-              className="devin-toggle"
+              className="grok-toggle"
               onClick={() => setExpanded((v) => !v)}
             >
               {expanded ? "Show less" : "Show more"}
@@ -169,7 +169,7 @@ const DevinSessionCard: React.FC<IntegrationCardProps> = ({ data }) => {
           </>
         )}
         {data.pullRequests?.length > 0 && (
-          <div className="devin-prs">
+          <div className="grok-prs">
             {data.pullRequests.map((pr: any, idx: number) => (
               <a
                 key={idx}
@@ -185,21 +185,21 @@ const DevinSessionCard: React.FC<IntegrationCardProps> = ({ data }) => {
         )}
       </div>
       <div className="card-footer">
-        <DevinOpenLink url={data.url} />
+        <GrokOpenLink url={data.url} />
       </div>
     </div>
   );
 };
 
-const DevinSessionListCard: React.FC<IntegrationCardProps> = ({ data }) => (
-  <div className="integration-card devin-card">
-    <DevinHeader title="Devin Sessions" />
+const GrokSessionListCard: React.FC<IntegrationCardProps> = ({ data }) => (
+  <div className="integration-card grok-card">
+    <GrokHeader title="Grok Agents" />
     <div className="card-body">
       {data.sessions?.length ? (
-        <ol className="devin-list">
+        <ol className="grok-list">
           {data.sessions.map((s: any) => (
-            <li key={s.index} className="devin-list-row">
-              <span className="devin-index">{s.index}</span>
+            <li key={s.index} className="grok-list-row">
+              <span className="grok-index">{s.index}</span>
               <a
                 href={safeHref(s.url)}
                 target="_blank"
@@ -207,18 +207,18 @@ const DevinSessionListCard: React.FC<IntegrationCardProps> = ({ data }) => (
               >
                 {s.title}
               </a>
-              <DevinStateBadge state={s.state} />
+              <GrokStateBadge state={s.state} />
             </li>
           ))}
         </ol>
       ) : (
-        <p className="devin-muted">No sessions.</p>
+        <p className="grok-muted">No agents.</p>
       )}
     </div>
   </div>
 );
 
-const DevinReadingCard: React.FC<IntegrationCardProps> = ({ data }) => {
+const GrokReadingCard: React.FC<IntegrationCardProps> = ({ data }) => {
   const total = data.sections?.length ?? 0;
   const progress =
     data.current < 0
@@ -227,41 +227,41 @@ const DevinReadingCard: React.FC<IntegrationCardProps> = ({ data }) => {
         ? "Done"
         : `${data.current + 1} of ${total}`;
   return (
-    <div className="integration-card devin-card">
-      <DevinHeader title="Reading">
-        <span className="badge devin-badge">{progress}</span>
-      </DevinHeader>
+    <div className="integration-card grok-card">
+      <GrokHeader title="Reading">
+        <span className="badge grok-badge">{progress}</span>
+      </GrokHeader>
       <div className="card-body">
-        <strong className="devin-title">{data.title}</strong>
+        <strong className="grok-title">{data.title}</strong>
         {data.sections?.map((section: any, idx: number) => (
           <div
             key={idx}
-            className={`devin-section ${idx === data.current ? "current" : ""}`}
+            className={`grok-section ${idx === data.current ? "current" : ""}`}
           >
-            <span className="devin-section-heading">{section.heading}</span>
+            <span className="grok-section-heading">{section.heading}</span>
             <p>{section.text}</p>
           </div>
         ))}
       </div>
       <div className="card-footer">
-        <DevinOpenLink url={data.url} />
+        <GrokOpenLink url={data.url} />
       </div>
     </div>
   );
 };
 
-const DevinQuestionCard: React.FC<IntegrationCardProps> = ({ data }) => (
-  <div className="integration-card devin-card">
-    <DevinHeader title="Devin asks" />
+const GrokQuestionCard: React.FC<IntegrationCardProps> = ({ data }) => (
+  <div className="integration-card grok-card">
+    <GrokHeader title="Grok asks" />
     <div className="card-body">
-      <strong className="devin-title">{data.question}</strong>
-      <ol className="devin-list">
+      <strong className="grok-title">{data.question}</strong>
+      <ol className="grok-list">
         {data.options?.map((option: any) => (
-          <li key={option.label} className="devin-option">
-            <span className="devin-index">{option.label}</span>
+          <li key={option.label} className="grok-option">
+            <span className="grok-index">{option.label}</span>
             <span>{option.text}</span>
             {data.recommendation?.label === option.label && (
-              <span className="badge devin-badge devin-recommended">
+              <span className="badge grok-badge grok-recommended">
                 Recommended
               </span>
             )}
@@ -269,38 +269,38 @@ const DevinQuestionCard: React.FC<IntegrationCardProps> = ({ data }) => (
         ))}
       </ol>
       {data.recommendation?.reason && (
-        <span className="devin-muted">{data.recommendation.reason}</span>
+        <span className="grok-muted">{data.recommendation.reason}</span>
       )}
     </div>
     <div className="card-footer">
-      <DevinOpenLink url={data.url} />
+      <GrokOpenLink url={data.url} />
     </div>
   </div>
 );
 
-const DevinConfirmCard: React.FC<IntegrationCardProps> = ({ data }) => (
-  <div className="integration-card devin-card devin-confirm">
-    <DevinHeader
-      title={data.action === "stop" ? "Stop session?" : "Start session?"}
+const GrokConfirmCard: React.FC<IntegrationCardProps> = ({ data }) => (
+  <div className="integration-card grok-card grok-confirm">
+    <GrokHeader
+      title={data.action === "stop" ? "Stop agent?" : "Start agent?"}
     >
-      <span className="badge devin-badge">Waiting for your yes</span>
-    </DevinHeader>
+      <span className="badge grok-badge">Waiting for your yes</span>
+    </GrokHeader>
     <div className="card-body">
       <span>{data.readBack}</span>
     </div>
   </div>
 );
 
-const DEVIN_RENDERERS: Record<string, React.FC<IntegrationCardProps>> = {
-  session: DevinSessionCard,
-  list: DevinSessionListCard,
-  reading: DevinReadingCard,
-  question: DevinQuestionCard,
-  confirm: DevinConfirmCard,
+const GROK_RENDERERS: Record<string, React.FC<IntegrationCardProps>> = {
+  session: GrokSessionCard,
+  list: GrokSessionListCard,
+  reading: GrokReadingCard,
+  question: GrokQuestionCard,
+  confirm: GrokConfirmCard,
 };
 
-const DevinCard: React.FC<IntegrationCardProps> = ({ data }) => {
-  const Renderer = DEVIN_RENDERERS[data?.kind] || DefaultIntegrationCard;
+const GrokCard: React.FC<IntegrationCardProps> = ({ data }) => {
+  const Renderer = GROK_RENDERERS[data?.kind] || DefaultIntegrationCard;
   return <Renderer data={data} />;
 };
 
@@ -308,7 +308,7 @@ const INTEGRATION_RENDERERS: Record<string, React.FC<IntegrationCardProps>> = {
   spotify: SpotifyCard,
   notion: NotionCard,
   search: SearchCard,
-  devin: DevinCard,
+  grok: GrokCard,
 };
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({

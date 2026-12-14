@@ -112,15 +112,15 @@ In the **Environment Variables** section on Render, add:
 | `MAX_SOCKETS_PER_USER`        | Voice sessions one user may have open at once (default `3`)                        | Optional                            |
 | `ALLOWED_EMAILS`              | Comma-separated emails approved on sign-in in `allowlist` mode                     | With `SIGNUP_MODE=allowlist`        |
 | `WEB_ORIGIN`                  | Web origins allowed by CORS, e.g. `https://puding.ofekshlinger.com,https://puding-web.vercel.app` | With Google sign-in                 |
-| `DEVIN_API_KEY`               | Devin personal access token (`cog_...`) for voice control of Devin                 | Optional                            |
-| `DEVIN_ORG_ID`                | Devin organization ID (`org-...`); required together with `DEVIN_API_KEY`          | Optional                            |
-| `DEVIN_DEFAULT_REPO`          | Repo Devin works on when none is named (e.g. `ofekshlin/puding`)                   | Optional                            |
-| `DEVIN_REPO_ALIASES`          | Spoken repo names, e.g. `puding=ofekshlin/puding,site=ofekshlin/site`              | Optional                            |
-| `DEVIN_MAX_ACU_PER_SESSION`   | ACU cap on every Puding-created Devin session (default `10`)                       | Optional                            |
-| `DEVIN_MAX_ACTIVE_SESSIONS`   | Max Puding-created Devin sessions working at once (default `3`)                    | Optional                            |
-| `DEVIN_ENABLE_IN_PREVIEW`     | Set to `true` to register Devin tools in PR previews (off by default)              | Optional                            |
-| `DEVIN_MAX_WATCHED_USERS`     | Max users whose Devin sessions are polled at once (default `10`)                   | Optional                            |
-| `DEVIN_POLL_INTERVAL_MS`      | How often Devin sessions are checked while Puding is open (default `20000`)        | Optional                            |
+| `GROK_API_KEY`                | Grok Build Cloud Agents API key for voice control of Grok Build                    | Optional                            |
+| `GROK_AGENTS_API_BASE`        | Cloud Agents API v1 base URL (default `https://api.cursor.com`)                    | Optional                            |
+| `GROK_DEFAULT_REPO`           | Repo Grok works on when none is named (e.g. `ofekshlin/puding`)                    | Optional                            |
+| `GROK_REPO_ALIASES`           | Spoken repo names, e.g. `puding=ofekshlin/puding,site=ofekshlin/site`              | Optional                            |
+| `GROK_DEFAULT_MODEL`          | Optional default model ID for newly launched Grok Build agents                     | Optional                            |
+| `GROK_MAX_ACTIVE_AGENTS`      | Max active Grok Build agents allowed at once (default `3`)                         | Optional                            |
+| `GROK_ENABLE_IN_PREVIEW`      | Set to `true` to register Grok tools in PR previews (off by default)               | Optional                            |
+| `GROK_MAX_WATCHED_USERS`      | Max users whose Grok agents are polled at once (default `10`)                      | Optional                            |
+| `GROK_POLL_INTERVAL_MS`       | How often Grok agents are checked while Puding is open (default `20000`)           | Optional                            |
 | `DATABASE_URL`                | Neon Postgres connection string (Phase 8); unset keeps the env-only mode           | Optional                            |
 | `CREDENTIALS_ENCRYPTION_KEYS` | `1:<openssl rand -base64 32>`; required with `DATABASE_URL`; add `2:…` to rotate   | With `DATABASE_URL`                 |
 | `ENV_CREDENTIALS_FOR`         | `none` (default), `admins` (owner keeps env keys) or `all` (PR previews)           | Optional                            |
@@ -230,8 +230,8 @@ environment group it references:
 2. Add **non-production** values for `GEMINI_API_KEY`, `NOTION_TOKEN`,
    `TAVILY_API_KEY` and the `SPOTIFY_*` credentials, plus a
    `PUDING_ACCESS_TOKEN`. Previews inherit these, so production keys must not
-   be placed here. Leave `DEVIN_API_KEY` out of this group: previews should not
-   be able to start paid Devin sessions.
+   be placed here. Leave `GROK_API_KEY` out of this group: previews should not
+   be able to start paid Grok Build agents.
 3. Link the group to the `puding-backend` service.
 
 **GitHub** — add these repository secrets (Settings &rarr; Secrets and variables
