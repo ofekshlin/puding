@@ -435,9 +435,12 @@ export class GrokAgentService extends CodingAgentService {
         return GrokAgentService.normalizeRepoUrl(repo);
       }
     }
-    return defaultRepo
-      ? GrokAgentService.normalizeRepoUrl(defaultRepo)
-      : undefined;
+    const known = Object.keys(aliases);
+    throw new CodingAgentError(
+      known.length
+        ? `I don't know a repo called "${raw}". Known repos are: ${known.join(", ")}.`
+        : `I don't know a repo called "${raw}". Say it as owner slash name.`,
+    );
   }
 
   private async resolveModel(
