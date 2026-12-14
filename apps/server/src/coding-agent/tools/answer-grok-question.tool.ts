@@ -4,28 +4,28 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { sessionCard } from "../devin-card";
 import { CodingAgentService } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
 import { DilemmaParser } from "../dilemma-parser.service";
+import { sessionCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
 import { SpokenReader } from "../spoken-reader.service";
 import {
   SESSION_ARG,
   spokenState,
   unresolvedOutput,
-} from "./devin-tool.helpers";
+} from "./grok-tool.helpers";
 
 @Injectable()
-export class AnswerDevinQuestionTool extends GeminiTool {
-  readonly name = "answer_devin_question";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class AnswerGrokQuestionTool extends GeminiTool {
+  readonly name = "answer_grok_question";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Answers Devin's open question. Resolves the user's choice ('option two', 'B', 'the one you recommended') and sends Devin the full option text plus anything the user added.",
+      "Answers Grok's open question. Resolves the user's choice ('option two', 'B', 'the one you recommended') and sends Grok the full option text plus anything the user added.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -78,7 +78,7 @@ export class AnswerDevinQuestionTool extends GeminiTool {
           output: {
             status: "no_question",
             message:
-              "I couldn't find options in Devin's latest message. Send the answer as a free-form message instead.",
+              "I couldn't find options in Grok's latest message. Send the answer as a free-form message instead.",
           },
         };
       }
@@ -97,7 +97,7 @@ export class AnswerDevinQuestionTool extends GeminiTool {
       reply = extra;
     } else {
       return {
-        output: { status: "no_answer", message: "What should I tell Devin?" },
+        output: { status: "no_answer", message: "What should I tell Grok?" },
       };
     }
 
@@ -112,8 +112,8 @@ export class AnswerDevinQuestionTool extends GeminiTool {
     };
   }
 
-  private async latestDilemma(userId: string, devinId: string) {
-    const messages = await this.codingAgent.getMessages(userId, devinId, {
+  private async latestDilemma(userId: string, agentId: string) {
+    const messages = await this.codingAgent.getMessages(userId, agentId, {
       last: 10,
     });
     const latest = [...messages].reverse().find((m) => m.from === "agent");

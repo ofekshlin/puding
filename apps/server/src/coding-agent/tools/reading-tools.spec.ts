@@ -2,15 +2,15 @@ import { AgentSession, CodingAgentService } from "../coding-agent.interface";
 import { DilemmaParser } from "../dilemma-parser.service";
 import { SessionResolver } from "../session-resolver.service";
 import { SpokenReader } from "../spoken-reader.service";
-import { AnswerDevinQuestionTool } from "./answer-devin-question.tool";
-import { ReadDevinMessageTool } from "./read-devin-message.tool";
+import { AnswerGrokQuestionTool } from "./answer-grok-question.tool";
+import { ReadGrokMessageTool } from "./read-grok-message.tool";
 
 const dark: AgentSession = {
-  id: "devin-dark",
+  id: "bc-dark",
   title: "Add dark mode toggle",
   state: "waiting_for_user",
-  url: "https://app.devin.ai/sessions/dark",
-  tags: ["puding"],
+  url: "https://build.grok.com/agents/bc-dark",
+  tags: [],
   pullRequests: [],
   updatedAt: 0,
 };
@@ -20,14 +20,14 @@ const PLAN =
 const QUESTION =
   "Should the theme follow the system setting?\n1. Always follow the system.\n2. Default to the system but allow an override.\nI recommend option 2.";
 
-describe("Devin reading tools", () => {
+describe("Grok reading tools", () => {
   const ctx = { sessionId: "conv", userId: "u1" };
   let agent: jest.Mocked<CodingAgentService>;
   let resolver: SessionResolver;
   let reader: SpokenReader;
   let parser: DilemmaParser;
-  let read: ReadDevinMessageTool;
-  let answer: AnswerDevinQuestionTool;
+  let read: ReadGrokMessageTool;
+  let answer: AnswerGrokQuestionTool;
 
   beforeEach(() => {
     agent = {
@@ -46,8 +46,8 @@ describe("Devin reading tools", () => {
     resolver = new SessionResolver(agent);
     reader = new SpokenReader();
     parser = new DilemmaParser();
-    read = new ReadDevinMessageTool(agent, resolver, reader, parser);
-    answer = new AnswerDevinQuestionTool(agent, resolver, reader, parser);
+    read = new ReadGrokMessageTool(agent, resolver, reader, parser);
+    answer = new AnswerGrokQuestionTool(agent, resolver, reader, parser);
   });
 
   it("reads the plan as an outline, then section by section", async () => {
@@ -75,7 +75,7 @@ describe("Devin reading tools", () => {
     expect(agent.getMessages).toHaveBeenCalledTimes(1);
   });
 
-  it("reads Devin's question with every option", async () => {
+  it("reads Grok's question with every option", async () => {
     const { output } = await read.execute(
       { session: "it", what: "question" },
       ctx,
@@ -104,7 +104,7 @@ describe("Devin reading tools", () => {
     );
     expect(agent.sendMessage).toHaveBeenCalledWith(
       "u1",
-      "devin-dark",
+      "bc-dark",
       "Option 2: Default to the system but allow an override.\n\nand default to dark",
     );
     expect(output).toMatchObject({ status: "sent", state: "working" });
@@ -114,7 +114,7 @@ describe("Devin reading tools", () => {
     await answer.execute({ session: "it", choice: "one" }, ctx);
     expect(agent.sendMessage).toHaveBeenCalledWith(
       "u1",
-      "devin-dark",
+      "bc-dark",
       "Option 1: Always follow the system.",
     );
   });
@@ -130,7 +130,7 @@ describe("Devin reading tools", () => {
     await answer.execute({ session: "it", extra: "Neither, use Redis" }, ctx);
     expect(agent.sendMessage).toHaveBeenCalledWith(
       "u1",
-      "devin-dark",
+      "bc-dark",
       "Neither, use Redis",
     );
   });

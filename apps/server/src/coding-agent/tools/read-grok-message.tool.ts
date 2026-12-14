@@ -4,32 +4,32 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { devinCard } from "../devin-card";
 import {
   AgentMessage,
   AgentSession,
   CodingAgentService,
 } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
 import { DilemmaParser } from "../dilemma-parser.service";
+import { grokCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
 import { ReadNavigation, SpokenReader } from "../spoken-reader.service";
-import { SESSION_ARG, unresolvedOutput } from "./devin-tool.helpers";
+import { SESSION_ARG, unresolvedOutput } from "./grok-tool.helpers";
 
 type ReadWhat = "latest" | "plan" | "question";
 
 const NAVIGATIONS = ["start", "next", "repeat", "previous", "outline"];
 
 @Injectable()
-export class ReadDevinMessageTool extends GeminiTool {
-  readonly name = "read_devin_message";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class ReadGrokMessageTool extends GeminiTool {
+  readonly name = "read_grok_message";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Reads a Devin message aloud word for word, one part at a time: the latest message, the latest plan, or Devin's open question with every option. Use navigate for 'next', 'repeat', 'go back', 'outline' or 'skip to stage 3'.",
+      "Reads a Grok message aloud word for word, one part at a time: the latest message, the latest plan, or Grok's open question with every option. Use navigate for 'next', 'repeat', 'go back', 'outline' or 'skip to stage 3'.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -38,7 +38,7 @@ export class ReadDevinMessageTool extends GeminiTool {
           type: "STRING",
           enum: ["latest", "plan", "question"],
           description:
-            "'latest' (default): Devin's latest message. 'plan': the latest plan. 'question': Devin's open question and its options.",
+            "'latest' (default): Grok's latest message. 'plan': the latest plan. 'question': Grok's open question and its options.",
         },
         navigate: {
           type: "STRING",
@@ -69,7 +69,7 @@ export class ReadDevinMessageTool extends GeminiTool {
       return { output: unresolvedOutput(result) };
     }
     const session = result.session;
-    const navigate = ReadDevinMessageTool.parseNavigation(args.navigate);
+    const navigate = ReadGrokMessageTool.parseNavigation(args.navigate);
     const what: ReadWhat = args.what ?? "latest";
 
     if (navigate !== undefined && navigate !== "start" && what !== "question") {
@@ -96,7 +96,7 @@ export class ReadDevinMessageTool extends GeminiTool {
       return {
         output: {
           status: "empty",
-          message: "Devin hasn't sent a message yet.",
+          message: "Grok hasn't sent a message yet.",
         },
       };
     }
@@ -106,7 +106,7 @@ export class ReadDevinMessageTool extends GeminiTool {
       if (dilemma) {
         this.reader.rememberDilemma(context, session.id, dilemma);
         return {
-          clientIntegration: devinCard({
+          clientIntegration: grokCard({
             kind: "question",
             title: session.title,
             url: session.url,
@@ -122,7 +122,7 @@ export class ReadDevinMessageTool extends GeminiTool {
             recommendation: dilemma.recommendation,
             verbatim: true,
             instruction:
-              "Read the question, then every option word for word with its label, then Devin's recommendation, then ask 'Which one?'.",
+              "Read the question, then every option word for word with its label, then Grok's recommendation, then ask 'Which one?'.",
           },
         };
       }
@@ -138,7 +138,7 @@ export class ReadDevinMessageTool extends GeminiTool {
   private readingCard(context: ToolContext | undefined, session: AgentSession) {
     const view = this.reader.cursorView(context);
     return view
-      ? devinCard({
+      ? grokCard({
           kind: "reading",
           title: session.title,
           url: session.url,

@@ -35,7 +35,7 @@ const ANAPHORA = new Set([
 ]);
 
 const RECENCY =
-  /^(the )?(latest|last|newest|most recent|recent)( one| session| devin session)?$/;
+  /^(the )?(latest|last|newest|most recent|recent)( one| session| grok session| grok agent| agent)?$/;
 
 const ORDINAL_WORDS: Record<string, number> = {
   first: 1,
@@ -66,7 +66,8 @@ const STOP_WORDS = new Set([
   "an",
   "one",
   "session",
-  "devin",
+  "grok",
+  "agent",
   "about",
   "on",
   "for",
@@ -112,7 +113,7 @@ export class SessionResolver {
       .trim();
     const state = this.state(context);
 
-    const literal = raw.match(/devin-[a-z0-9]+/i);
+    const literal = raw.match(/\b(?:bc[-_][a-z0-9_-]+|devin-[a-z0-9]+)\b/i);
     if (literal) {
       return this.resolved(
         context,
@@ -165,7 +166,7 @@ export class SessionResolver {
     if (!latest) {
       return {
         status: "not_found",
-        message: "There are no Devin sessions started from Puding yet.",
+        message: "There are no Grok sessions yet.",
       };
     }
     return this.resolved(context, latest);
@@ -179,7 +180,7 @@ export class SessionResolver {
     if (!query.length) {
       return {
         status: "not_found",
-        message: "Which Devin session do you mean?",
+        message: "Which Grok session do you mean?",
       };
     }
 
@@ -201,7 +202,7 @@ export class SessionResolver {
     if (!scored.length) {
       return {
         status: "not_found",
-        message: `I couldn't find a Devin session matching "${phrase}".`,
+        message: `I couldn't find a Grok session matching "${phrase}".`,
       };
     }
     const close = scored.filter((s) => scored[0].score - s.score <= TIE_MARGIN);

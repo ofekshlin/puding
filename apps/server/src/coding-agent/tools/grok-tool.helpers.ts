@@ -4,7 +4,7 @@ import { ResolveResult } from "../session-resolver.service";
 export const SESSION_ARG = {
   type: "STRING",
   description:
-    "Which Devin session, in the user's words: 'it', 'the latest', 'the second one', or part of its title. Empty means the session discussed last.",
+    "Which Grok session, in the user's words: 'it', 'the latest', 'the second one', or part of its title. Empty means the session discussed last.",
 };
 
 const SPOKEN_STATE: Record<AgentSessionState, string> = {
