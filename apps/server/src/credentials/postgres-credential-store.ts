@@ -9,6 +9,7 @@ import {
 } from "./credential-cipher";
 import {
   ConnectionSummary,
+  PROVIDERS,
   Provider,
   StoredCredential,
 } from "./credential.types";
@@ -137,16 +138,18 @@ export class PostgresCredentialStore extends CredentialStore {
           ne(connections.kind, "disconnected"),
         ),
       );
-    return rows.map((row) => ({
-      provider: row.provider,
-      kind: row.kind as StoredCredential["kind"],
-      source: "db",
-      settings: row.settings,
-      accountLabel: row.accountLabel ?? undefined,
-      expiresAt: row.expiresAt ?? undefined,
-      connectedAt: row.connectedAt,
-      lastError: row.lastError ?? undefined,
-    }));
+    return rows
+      .filter((row) => PROVIDERS.includes(row.provider))
+      .map((row) => ({
+        provider: row.provider,
+        kind: row.kind as StoredCredential["kind"],
+        source: "db",
+        settings: row.settings,
+        accountLabel: row.accountLabel ?? undefined,
+        expiresAt: row.expiresAt ?? undefined,
+        connectedAt: row.connectedAt,
+        lastError: row.lastError ?? undefined,
+      }));
   }
 
   /** Providers the user has explicitly disconnected. */
