@@ -284,6 +284,18 @@ describe("GrokAgentService", () => {
     );
   });
 
+  it("rejects an unrecognized repo alias instead of falling back to the default repo", async () => {
+    const service = new GrokAgentService(makeConfig(), makeCredentials());
+    await expect(
+      service.startSession("u1", {
+        task: "Fix login",
+        intent: "build",
+        repo: "nonexistent-repo",
+      }),
+    ).rejects.toThrow(/don't know a repo called "nonexistent-repo"/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("throws AgentNotConnectedError when user has no grok credential", async () => {
     const service = new GrokAgentService(makeConfig(), makeCredentials(null));
     await expect(service.listSessions("u1")).rejects.toBeInstanceOf(
