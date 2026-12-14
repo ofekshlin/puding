@@ -47,7 +47,7 @@ export const connections = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider", {
-      enum: ["spotify", "notion", "devin"],
+      enum: ["spotify", "notion", "devin", "grok"],
     }).notNull(),
     kind: text("kind", {
       enum: ["oauth", "static_token", "disconnected"],
@@ -74,7 +74,7 @@ export const oauthStates = pgTable("oauth_states", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   provider: text("provider", {
-    enum: ["spotify", "notion", "devin"],
+    enum: ["spotify", "notion", "devin", "grok"],
   }).notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });

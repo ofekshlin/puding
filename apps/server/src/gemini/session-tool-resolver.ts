@@ -7,6 +7,7 @@ const PROVIDER_NAMES: Record<Provider, string> = {
   notion: "Notion",
   spotify: "Spotify",
   devin: "Devin",
+  grok: "Grok",
 };
 
 export interface ResolvedSessionTools {

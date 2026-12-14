@@ -1,4 +1,4 @@
-export const PROVIDERS = ["spotify", "notion", "devin"] as const;
+export const PROVIDERS = ["spotify", "notion", "devin", "grok"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface SpotifySecret {
@@ -15,10 +15,15 @@ export interface DevinSecret {
   orgId: string;
 }
 
+export interface GrokSecret {
+  apiKey: string;
+}
+
 export interface ProviderSecrets {
   spotify: SpotifySecret;
   notion: NotionSecret;
   devin: DevinSecret;
+  grok: GrokSecret;
 }
 
 export type CredentialKind = "oauth" | "static_token";

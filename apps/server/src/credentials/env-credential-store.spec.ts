@@ -10,8 +10,13 @@ function configWith(overrides: Partial<Record<string, unknown>> = {}) {
     getDevinOrgId: "org-env",
     getDevinDefaultRepo: "ofekshlin/puding",
     getDevinRepoAliases: { puding: "ofekshlin/puding" },
+    getGrokApiKey: "grok_env",
+    getGrokDefaultRepo: "ofekshlin/puding",
+    getGrokRepoAliases: { puding: "ofekshlin/puding" },
+    getGrokDefaultModel: "grok-4.7",
     isPreview: false,
     isDevinEnabledInPreview: false,
+    isGrokEnabledInPreview: false,
     ...overrides,
   };
   return Object.fromEntries(
@@ -38,6 +43,14 @@ describe("EnvCredentialStore", () => {
         repoAliases: { puding: "ofekshlin/puding" },
       },
     });
+    expect(await store.get("local", "grok")).toMatchObject({
+      secret: { apiKey: "grok_env" },
+      settings: {
+        defaultRepo: "ofekshlin/puding",
+        repoAliases: { puding: "ofekshlin/puding" },
+        defaultModel: "grok-4.7",
+      },
+    });
   });
 
   it("omits providers whose env vars are missing", async () => {
@@ -45,10 +58,12 @@ describe("EnvCredentialStore", () => {
       configWith({
         getSpotifyRefreshToken: undefined,
         getDevinOrgId: undefined,
+        getGrokApiKey: undefined,
       }),
     );
     expect(await store.get("local", "spotify")).toBeNull();
     expect(await store.get("local", "devin")).toBeNull();
+    expect(await store.get("local", "grok")).toBeNull();
     expect((await store.listConnected("local")).map((c) => c.provider)).toEqual(
       ["notion"],
     );
@@ -65,6 +80,20 @@ describe("EnvCredentialStore", () => {
       await new EnvCredentialStore(
         configWith({ isPreview: true, isDevinEnabledInPreview: true }),
       ).get("local", "devin"),
+    ).not.toBeNull();
+  });
+
+  it("keeps Grok off in previews unless GROK_ENABLE_IN_PREVIEW is set", async () => {
+    expect(
+      await new EnvCredentialStore(configWith({ isPreview: true })).get(
+        "local",
+        "grok",
+      ),
+    ).toBeNull();
+    expect(
+      await new EnvCredentialStore(
+        configWith({ isPreview: true, isGrokEnabledInPreview: true }),
+      ).get("local", "grok"),
     ).not.toBeNull();
   });
 
