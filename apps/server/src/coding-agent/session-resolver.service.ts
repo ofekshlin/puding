@@ -35,7 +35,7 @@ const ANAPHORA = new Set([
 ]);
 
 const RECENCY =
-  /^(the )?(latest|last|newest|most recent|recent)( one| session| grok session| agent)?$/;
+  /^(the )?(latest|last|newest|most recent|recent)( one| session| grok session| grok agent| agent)?$/;
 
 const ORDINAL_WORDS: Record<string, number> = {
   first: 1,
