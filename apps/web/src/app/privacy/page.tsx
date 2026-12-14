@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             account.
           </p>
           <p className="connection-card-text">
-            When you connect Notion, Spotify or Devin, Puding stores the access
+            When you connect Notion, Spotify or Grok Build, Puding stores the access
             tokens those services issue, encrypted on its server. They are used
             only to carry out the requests you make, are never shown to other
             users, and are never sold or shared.

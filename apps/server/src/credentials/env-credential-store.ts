@@ -104,23 +104,6 @@ export class EnvCredentialStore extends CredentialStore {
             }
           : null;
       }
-      case "devin": {
-        const apiKey = this.config.getDevinApiKey();
-        const orgId = this.config.getDevinOrgId();
-        const allowedHere =
-          !this.config.isPreview() || this.config.isDevinEnabledInPreview();
-        if (!apiKey || !orgId || !allowedHere) return null;
-        return {
-          provider,
-          kind: "static_token",
-          secret: { apiKey, orgId },
-          settings: {
-            defaultRepo: this.config.getDevinDefaultRepo(),
-            repoAliases: this.config.getDevinRepoAliases(),
-          },
-          accountLabel: orgId,
-        };
-      }
       case "grok": {
         const apiKey = this.config.getGrokApiKey();
         const allowedHere =

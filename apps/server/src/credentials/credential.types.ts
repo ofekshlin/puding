@@ -1,4 +1,4 @@
-export const PROVIDERS = ["spotify", "notion", "devin", "grok"] as const;
+export const PROVIDERS = ["spotify", "notion", "grok"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 export interface SpotifySecret {
@@ -10,11 +10,6 @@ export interface NotionSecret {
   refreshToken?: string;
 }
 
-export interface DevinSecret {
-  apiKey: string;
-  orgId: string;
-}
-
 export interface GrokSecret {
   apiKey: string;
 }
@@ -22,7 +17,6 @@ export interface GrokSecret {
 export interface ProviderSecrets {
   spotify: SpotifySecret;
   notion: NotionSecret;
-  devin: DevinSecret;
   grok: GrokSecret;
 }
 
@@ -33,7 +27,7 @@ export interface StoredCredential<P extends Provider = Provider> {
   kind: CredentialKind;
   /** Decrypted secret. Lives in server memory only; never logged or sent to a client. */
   secret: ProviderSecrets[P];
-  /** Non-secret settings, e.g. Devin default repo and aliases. */
+  /** Non-secret settings, e.g. Grok default repo, aliases, and model. */
   settings: Record<string, unknown>;
   accountLabel?: string;
   expiresAt?: Date;

@@ -15,10 +15,9 @@ describe("DatabaseModule without DATABASE_URL", () => {
       getDatabaseUrl: () => undefined,
       getNotionToken: () => "ntn_env",
       getSpotifyRefreshToken: () => undefined,
-      getDevinApiKey: () => undefined,
-      getDevinOrgId: () => undefined,
+      getGrokApiKey: () => undefined,
       isPreview: () => false,
-      isDevinEnabledInPreview: () => false,
+      isGrokEnabledInPreview: () => false,
     };
 
     @Global()

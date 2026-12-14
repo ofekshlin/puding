@@ -12,7 +12,7 @@ export type ServerMessage =
       userTranscription?: string;
       turnComplete?: boolean;
       integration?: {
-        type: "notion" | "spotify" | "search" | "devin" | "grok";
+        type: "notion" | "spotify" | "search" | "grok";
         data: any;
       };
     }
@@ -26,7 +26,7 @@ export type ServerMessage =
   | {
       /** A provider was connected or disconnected; the client should reconnect. */
       type: "connections_changed";
-      provider: "spotify" | "notion" | "devin" | "grok";
+      provider: "spotify" | "notion" | "grok";
     }
   | {
       /** Sent before closing: the user already has `limit` sockets open. */
