@@ -165,6 +165,16 @@ Turns Puding into a small multi-user app: Google sign-in with an allowlist / req
 
 > Spotify apps in development mode are limited to 5 users, each added by hand in the Spotify dashboard. PR previews keep using shared env credentials for Spotify and Notion because OAuth redirect URIs cannot follow per-PR hostnames.
 
+### Phase 9: Grok Build Cloud Agents (Replacing Devin)
+
+Replaces the Devin coding-agent integration with Grok Build Cloud Agents (REST API v1) while keeping Gemini Live API for voice, reusing `CodingAgentService`, `SpokenReader`, `DilemmaParser`, and per-user Settings connections. Detailed design: `docs/design/phase_9_design.md`.
+
+- [ ] **43. Grok Build Cloud Agents API Client & Credential Provider:** Replace `"devin"` with `"grok"` in `PROVIDERS`, Drizzle `schema.ts`, `ConfigService` (`GROK_*` env vars), and `EnvCredentialStore`; move `apps/server/src/devin/` to `apps/server/src/coding-agent/` and implement `GrokAgentService` over the Cloud Agents API v1 (create in `plan`/`agent` modes, list + run hydration, run-history messages, follow-up/steer, cancel + archive, repo URL normalization, concurrency cap).
+- [ ] **44. Grok Voice Tools, Instructions & Proactive Watcher:** Rename the seven `GeminiTool`s to `*_grok_*` (`requires = "grok"`), update `GROK_TOOL_INSTRUCTIONS`, `GeminiModule`, `GeminiSession` (`[Grok update]` notes), `ServerMessage` (`type: "grok"`), and `AgentWatcher` (mapping finished runs with dilemmas to `waiting_for_user`).
+- [ ] **45. Settings Page (Grok API Key), Chat Cards & Cleanup:** Replace `PUT /connections/devin` and `DevinKeyForm` with `PUT /connections/grok` (live validation via `GET /v1/agents?limit=1`) and `GrokKeyForm` (API key, default repo, aliases, optional default model), update `ChatWindow` cards (`Open in Grok Build`), CSS, `/privacy`, `/terms`, `.env.example`, and `DEPLOYMENT.md`.
+
+> Requires a Grok Build API key (Grok Dashboard → API Keys) with target repositories connected to Grok Build. Grok tools are disabled in PR previews by default (`GROK_ENABLE_IN_PREVIEW`).
+
 ---
 
 ## Future Features
