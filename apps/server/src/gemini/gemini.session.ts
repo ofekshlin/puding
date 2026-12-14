@@ -11,13 +11,13 @@ import { SessionTracker } from "../session/session-tracker.interface";
 import { GeminiTool } from "./gemini-tool.interface";
 import { ResolvedSessionTools } from "./session-tool-resolver";
 import {
-  DevinSessionUpdate,
-  DevinUpdateSubscriber,
-} from "../devin/devin-watcher.service";
+  AgentSessionUpdate,
+  AgentUpdateSubscriber,
+} from "../coding-agent/agent-watcher.service";
 
-/** Source of proactive Devin updates for a voice session. */
-export interface DevinUpdateSource {
-  subscribe(subscriber: DevinUpdateSubscriber): () => void;
+/** Source of proactive Grok coding-agent updates for a voice session. */
+export interface AgentUpdateSource {
+  subscribe(subscriber: AgentUpdateSubscriber): () => void;
 }
 
 /** Quiet time after the user's last words before a system note may speak. */
@@ -37,7 +37,7 @@ function isSpeech(pcm: Buffer): boolean {
   return Math.sqrt(sum / samples) > SPEECH_RMS_THRESHOLD;
 }
 
-export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
+export class GeminiSession implements LiveSession, AgentUpdateSubscriber {
   private readonly logger: Logger;
   private readonly geminiWs: WebSocket;
   private isGeminiReady = false;
@@ -47,7 +47,7 @@ export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
   private lastUserSpeechAt = 0;
   private readonly pendingNotes: string[] = [];
   private noteTimer?: NodeJS.Timeout;
-  private unsubscribeDevin?: () => void;
+  private unsubscribeAgent?: () => void;
   private destroyed = false;
   /** Fixed for the session's lifetime; a connection change reconnects. */
   private tools: GeminiTool[] = [];
@@ -62,7 +62,7 @@ export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
     public readonly userId: string,
     private readonly sessionTracker: SessionTracker,
     toolsSource: GeminiTool[] | Promise<ResolvedSessionTools>,
-    devinUpdates?: DevinUpdateSource,
+    agentUpdates?: AgentUpdateSource,
   ) {
     this.logger = new Logger(`${GeminiSession.name}[${sessionId}]`);
     if (Array.isArray(toolsSource)) {
@@ -88,13 +88,13 @@ export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
     this.geminiWs = new WebSocket(geminiUrl);
 
     this.initialize();
-    if (devinUpdates) {
+    if (agentUpdates) {
       void this.toolsReady.then(() => {
-        const usesDevin =
+        const usesGrok =
           Array.isArray(toolsSource) ||
-          this.tools.some((t) => t.requires === "devin");
-        if (usesDevin && !this.destroyed) {
-          this.unsubscribeDevin = devinUpdates.subscribe(this);
+          this.tools.some((t) => t.requires === "grok");
+        if (usesGrok && !this.destroyed) {
+          this.unsubscribeAgent = agentUpdates.subscribe(this);
         }
       });
     }
@@ -340,9 +340,9 @@ export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
   }
 
   /**
-   * Shows a Devin update card and queues its note for the voice model.
+   * Shows a Grok update card and queues its note for the voice model.
    */
-  public onDevinUpdate(update: DevinSessionUpdate): void {
+  public onAgentUpdate(update: AgentSessionUpdate): void {
     this.sendToClient({ type: "content", integration: update.card });
     this.injectSystemNote(update.note);
   }
@@ -404,7 +404,7 @@ export class GeminiSession implements LiveSession, DevinUpdateSubscriber {
    */
   public destroy(): void {
     this.destroyed = true;
-    this.unsubscribeDevin?.();
+    this.unsubscribeAgent?.();
     if (this.noteTimer) clearTimeout(this.noteTimer);
     if (
       this.geminiWs.readyState === WebSocket.OPEN ||

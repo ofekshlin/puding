@@ -38,7 +38,7 @@ describe("GeminiSession system notes", () => {
   const notesSent = () =>
     gemini.sent.filter((m: any) =>
       m.clientContent?.turns?.[0]?.parts?.[0]?.text?.startsWith(
-        "[Devin update]",
+        "[Grok update]",
       ),
     );
 
@@ -64,14 +64,14 @@ describe("GeminiSession system notes", () => {
   afterEach(() => jest.useRealTimers());
 
   const update = {
-    devinId: "devin-dark",
+    agentId: "bc-dark",
     state: "finished" as const,
-    note: "[Devin update] Session is now finished.",
-    card: { type: "devin" as const, data: { kind: "session" } },
+    note: "[Grok update] Session is now finished.",
+    card: { type: "grok" as const, data: { kind: "session" } },
   };
 
   it("sends the card to the client and the note when idle", () => {
-    session.onDevinUpdate(update);
+    session.onAgentUpdate(update);
     expect(client.sent).toContainEqual({
       type: "content",
       integration: update.card,
@@ -82,7 +82,7 @@ describe("GeminiSession system notes", () => {
 
   it("waits for the model to finish its turn", () => {
     fromGemini({ serverContent: { modelTurn: { parts: [{ text: "Hi" }] } } });
-    session.onDevinUpdate(update);
+    session.onAgentUpdate(update);
     expect(notesSent()).toHaveLength(0);
 
     fromGemini({ serverContent: { turnComplete: true } });
@@ -91,7 +91,7 @@ describe("GeminiSession system notes", () => {
 
   it("waits until the user has been quiet", () => {
     fromGemini({ serverContent: { inputTranscription: { text: "so" } } });
-    session.onDevinUpdate(update);
+    session.onAgentUpdate(update);
     expect(notesSent()).toHaveLength(0);
 
     jest.advanceTimersByTime(USER_QUIET_MS);
@@ -100,8 +100,8 @@ describe("GeminiSession system notes", () => {
 
   it("batches notes queued while busy into one turn", () => {
     fromGemini({ serverContent: { modelTurn: { parts: [{ text: "Hi" }] } } });
-    session.onDevinUpdate(update);
-    session.onDevinUpdate({ ...update, note: "[Devin update] Another." });
+    session.onAgentUpdate(update);
+    session.onAgentUpdate({ ...update, note: "[Grok update] Another." });
     fromGemini({ serverContent: { turnComplete: true } });
     expect(notesSent()).toHaveLength(1);
     expect(notesSent()[0].clientContent.turns[0].parts[0].text).toContain(
@@ -111,14 +111,14 @@ describe("GeminiSession system notes", () => {
 
   it("flushes queued notes after an interruption", () => {
     fromGemini({ serverContent: { modelTurn: { parts: [{ text: "Hi" }] } } });
-    session.onDevinUpdate(update);
+    session.onAgentUpdate(update);
     fromGemini({ serverContent: { interrupted: true } });
     expect(notesSent()).toHaveLength(1);
   });
 
   it("treats loud microphone audio as speech, but not silence", () => {
     session.sendAudio(Buffer.alloc(3200));
-    session.onDevinUpdate(update);
+    session.onAgentUpdate(update);
     expect(notesSent()).toHaveLength(1);
 
     const loud = Buffer.alloc(3200);
@@ -127,7 +127,7 @@ describe("GeminiSession system notes", () => {
     fromGemini({ serverContent: { modelTurn: { parts: [{ text: "Ok" }] } } });
     fromGemini({ serverContent: { turnComplete: true } });
     session.sendAudio(loud);
-    session.onDevinUpdate({ ...update, note: "[Devin update] Second." });
+    session.onAgentUpdate({ ...update, note: "[Grok update] Second." });
     expect(notesSent()).toHaveLength(1);
     jest.advanceTimersByTime(USER_QUIET_MS);
     expect(notesSent()).toHaveLength(2);

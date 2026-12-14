@@ -4,28 +4,29 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { sessionCard } from "../devin-card";
-import { CodingAgentService } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
+import { AgentSession, CodingAgentService } from "../coding-agent.interface";
+import { DilemmaParser } from "../dilemma-parser.service";
+import { sessionCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
 import {
   SESSION_ARG,
   spokenState,
   unresolvedOutput,
-} from "./devin-tool.helpers";
+} from "./grok-tool.helpers";
 
 const SUMMARY_MAX_CHARS = 240;
 
 @Injectable()
-export class GetDevinSessionTool extends GeminiTool {
-  readonly name = "get_devin_session";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class GetGrokSessionTool extends GeminiTool {
+  readonly name = "get_grok_session";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Gets a quick status of one Devin session: its state, pull requests, and a one-line summary of Devin's latest message.",
+      "Gets a quick status of one Grok session: its state, pull requests, and a one-line summary of Grok's latest message.",
     parameters: {
       type: "OBJECT",
       properties: { session: SESSION_ARG },
@@ -37,6 +38,7 @@ export class GetDevinSessionTool extends GeminiTool {
     @Inject(CodingAgentService)
     private readonly codingAgent: CodingAgentService,
     @Inject(SessionResolver) private readonly resolver: SessionResolver,
+    @Inject(DilemmaParser) private readonly dilemmas: DilemmaParser,
   ) {
     super();
   }
@@ -56,25 +58,29 @@ export class GetDevinSessionTool extends GeminiTool {
       },
     );
     const latest = [...messages].reverse().find((m) => m.from === "agent");
+    const hasDilemma =
+      latest &&
+      (session.state === "waiting_for_user" || session.state === "finished") &&
+      Boolean(this.dilemmas.parse(latest.text));
+    const effectiveSession: AgentSession = hasDilemma
+      ? { ...session, state: "waiting_for_user" }
+      : session;
     const waiting =
-      session.state === "waiting_for_user" ||
-      session.state === "waiting_for_approval";
+      effectiveSession.state === "waiting_for_user" ||
+      effectiveSession.state === "waiting_for_approval";
 
     return {
-      clientIntegration: sessionCard(session, latest?.text),
+      clientIntegration: sessionCard(effectiveSession, latest?.text),
       output: {
-        title: session.title,
-        state: spokenState(session),
-        pullRequests: session.pullRequests.map((pr) => ({
+        title: effectiveSession.title,
+        state: spokenState(effectiveSession),
+        pullRequests: effectiveSession.pullRequests.map((pr) => ({
           state: pr.state ?? "unknown",
         })),
-        ...(session.acusConsumed !== undefined && {
-          acusUsed: Math.round(session.acusConsumed * 10) / 10,
-        }),
         spokenSummary: latest
-          ? GetDevinSessionTool.summarize(latest.text)
-          : "Devin hasn't said anything yet.",
-        hasQuestion: Boolean(waiting && latest?.text.includes("?")),
+          ? GetGrokSessionTool.summarize(latest.text)
+          : "Grok hasn't said anything yet.",
+        hasQuestion: Boolean(hasDilemma || (waiting && latest?.text.includes("?"))),
       },
     };
   }

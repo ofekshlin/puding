@@ -1,26 +1,26 @@
 import { ConnectionEvents } from "../credentials/connection-events";
 import { ConfigService } from "../config/config.service";
 import { AgentSession, CodingAgentService } from "./coding-agent.interface";
-import { DevinUpdateSubscriber, DevinWatcher } from "./devin-watcher.service";
+import { AgentUpdateSubscriber, AgentWatcher } from "./agent-watcher.service";
 import { DilemmaParser } from "./dilemma-parser.service";
 import { SpokenReader } from "./spoken-reader.service";
 
 const session = (state: AgentSession["state"]): AgentSession => ({
-  id: "devin-dark",
+  id: "bc-dark",
   title: "Add dark mode toggle",
   state,
-  url: "https://app.devin.ai/sessions/dark",
-  tags: ["puding"],
+  url: "https://build.grok.com/agents/bc-dark",
+  tags: [],
   pullRequests: [],
   updatedAt: 0,
 });
 
-describe("DevinWatcher", () => {
+describe("AgentWatcher", () => {
   let agent: jest.Mocked<CodingAgentService>;
   let config: jest.Mocked<ConfigService>;
   let reader: SpokenReader;
-  let watcher: DevinWatcher;
-  let subscriber: DevinUpdateSubscriber & { onDevinUpdate: jest.Mock };
+  let watcher: AgentWatcher;
+  let subscriber: AgentUpdateSubscriber & { onAgentUpdate: jest.Mock };
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -31,19 +31,19 @@ describe("DevinWatcher", () => {
     } as any;
     config = {
       isPreview: jest.fn().mockReturnValue(false),
-      isDevinEnabledInPreview: jest.fn().mockReturnValue(false),
-      getDevinPollIntervalMs: jest.fn().mockReturnValue(20000),
-      getDevinMaxWatchedUsers: jest.fn().mockReturnValue(10),
+      isGrokEnabledInPreview: jest.fn().mockReturnValue(false),
+      getGrokPollIntervalMs: jest.fn().mockReturnValue(20000),
+      getGrokMaxWatchedUsers: jest.fn().mockReturnValue(10),
     } as any;
     reader = new SpokenReader();
-    watcher = new DevinWatcher(
+    watcher = new AgentWatcher(
       agent,
       config,
       new DilemmaParser(),
       reader,
       new ConnectionEvents(),
     );
-    subscriber = { sessionId: "conv", userId: "u1", onDevinUpdate: jest.fn() };
+    subscriber = { sessionId: "conv", userId: "u1", onAgentUpdate: jest.fn() };
   });
 
   afterEach(() => {
@@ -62,10 +62,10 @@ describe("DevinWatcher", () => {
     watcher.subscribe(subscriber);
     await flush();
     expect(agent.listSessions).toHaveBeenCalledTimes(1);
-    expect(subscriber.onDevinUpdate).not.toHaveBeenCalled();
+    expect(subscriber.onAgentUpdate).not.toHaveBeenCalled();
   });
 
-  it("announces a transition into a waiting state with a card and a note", async () => {
+  it("announces a transition into a finished state with a card and a note", async () => {
     watcher.subscribe(subscriber);
     await flush();
 
@@ -75,22 +75,23 @@ describe("DevinWatcher", () => {
     ]);
     await watcher.poll("u1");
 
-    expect(subscriber.onDevinUpdate).toHaveBeenCalledTimes(1);
-    const update = subscriber.onDevinUpdate.mock.calls[0][0];
+    expect(subscriber.onAgentUpdate).toHaveBeenCalledTimes(1);
+    const update = subscriber.onAgentUpdate.mock.calls[0][0];
     expect(update.note).toContain(
-      '[Devin update] Session "Add dark mode toggle" is now finished.',
+      '[Grok update] Session "Add dark mode toggle" is now finished.',
     );
     expect(update.note).not.toContain("I opened the PR");
-    expect(update.card.data).toMatchObject({
-      latestMessage: "I opened the PR. All checks pass.",
-    });
-    expect(update.card.data).toMatchObject({
-      kind: "session",
-      state: "finished",
+    expect(update.card).toMatchObject({
+      type: "grok",
+      data: {
+        kind: "session",
+        state: "finished",
+        latestMessage: "I opened the PR. All checks pass.",
+      },
     });
 
     await watcher.poll("u1");
-    expect(subscriber.onDevinUpdate).toHaveBeenCalledTimes(1);
+    expect(subscriber.onAgentUpdate).toHaveBeenCalledTimes(1);
   });
 
   it("does not announce transitions into working or asleep", async () => {
@@ -101,23 +102,26 @@ describe("DevinWatcher", () => {
     await watcher.poll("u1");
     agent.listSessions.mockResolvedValue([session("sleeping")]);
     await watcher.poll("u1");
-    expect(subscriber.onDevinUpdate).not.toHaveBeenCalled();
+    expect(subscriber.onAgentUpdate).not.toHaveBeenCalled();
   });
 
-  it("flags questions and primes the reader for each subscriber", async () => {
+  it("maps a finished Grok run with a dilemma to waiting_for_user and primes the reader", async () => {
     watcher.subscribe(subscriber);
     await flush();
 
-    agent.listSessions.mockResolvedValue([session("waiting_for_user")]);
+    agent.listSessions.mockResolvedValue([session("finished")]);
     agent.getMessages.mockResolvedValue([
       { from: "agent", text: "Which database?\nA) Postgres\nB) SQLite", at: 1 },
     ]);
     await watcher.poll("u1");
 
-    const update = subscriber.onDevinUpdate.mock.calls[0][0];
-    expect(update.note).toContain("Devin has a question with 2 options");
+    const update = subscriber.onAgentUpdate.mock.calls[0][0];
+    expect(update.state).toBe("waiting_for_user");
+    expect(update.card.data).toMatchObject({ state: "waiting_for_user" });
+    expect(update.note).toContain("Grok has a question with 2 options");
+    expect(update.note).toContain("read_grok_message");
     expect(
-      reader.lastDilemma({ sessionId: "conv", userId: "u1" }, "devin-dark")
+      reader.lastDilemma({ sessionId: "conv", userId: "u1" }, "bc-dark")
         ?.options,
     ).toHaveLength(2);
   });
@@ -135,7 +139,7 @@ describe("DevinWatcher", () => {
     expect(agent.listSessions).toHaveBeenCalledTimes(2);
   });
 
-  it("does nothing when Devin is disabled", () => {
+  it("does nothing when Grok is disabled", () => {
     agent.isConfigured.mockReturnValue(false);
     watcher.subscribe(subscriber);
     expect(agent.listSessions).not.toHaveBeenCalled();
@@ -152,36 +156,36 @@ describe("DevinWatcher", () => {
     await flush();
 
     agent.listSessions.mockResolvedValue([session("finished")]);
-    const late = { sessionId: "late", userId: "u1", onDevinUpdate: jest.fn() };
+    const late = { sessionId: "late", userId: "u1", onAgentUpdate: jest.fn() };
     watcher.subscribe(late);
     await flush();
-    expect(late.onDevinUpdate).not.toHaveBeenCalled();
+    expect(late.onAgentUpdate).not.toHaveBeenCalled();
   });
 
   it("swallows polling errors", async () => {
-    agent.listSessions.mockRejectedValue(new Error("Devin is down"));
+    agent.listSessions.mockRejectedValue(new Error("Grok is down"));
     await expect(watcher.poll("u1")).resolves.toBeUndefined();
   });
 
-  it("polls each user's Devin sessions with that user's credentials", async () => {
+  it("polls each user's Grok sessions with that user's credentials", async () => {
     watcher.subscribe(subscriber);
     watcher.subscribe({
       sessionId: "conv-2",
       userId: "u2",
-      onDevinUpdate: jest.fn(),
+      onAgentUpdate: jest.fn(),
     });
     await flush();
     const users = agent.listSessions.mock.calls.map(([userId]) => userId);
     expect(users).toEqual(expect.arrayContaining(["u1", "u2"]));
   });
 
-  it("stops adding users at DEVIN_MAX_WATCHED_USERS", async () => {
-    config.getDevinMaxWatchedUsers.mockReturnValue(1);
+  it("stops adding users at GROK_MAX_WATCHED_USERS", async () => {
+    config.getGrokMaxWatchedUsers.mockReturnValue(1);
     watcher.subscribe(subscriber);
     watcher.subscribe({
       sessionId: "conv-2",
       userId: "u2",
-      onDevinUpdate: jest.fn(),
+      onAgentUpdate: jest.fn(),
     });
     await flush();
     const users = agent.listSessions.mock.calls.map(([userId]) => userId);

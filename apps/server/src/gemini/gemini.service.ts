@@ -7,7 +7,7 @@ import {
 } from "../session/live-session.service";
 import { SessionTracker } from "../session/session-tracker.interface";
 import { SessionToolResolver } from "./session-tool-resolver";
-import { DevinWatcher } from "../devin/devin-watcher.service";
+import { AgentWatcher } from "../coding-agent/agent-watcher.service";
 import { PudingUser } from "../users/user-directory";
 
 @Injectable()
@@ -18,7 +18,7 @@ export class GeminiService extends LiveSessionService {
     @Inject(SessionTracker) private readonly sessionTracker: SessionTracker,
     @Inject(SessionToolResolver)
     private readonly toolResolver: SessionToolResolver,
-    @Inject(DevinWatcher) private readonly devinWatcher: DevinWatcher,
+    @Inject(AgentWatcher) private readonly agentWatcher: AgentWatcher,
   ) {
     super();
   }
@@ -47,7 +47,7 @@ export class GeminiService extends LiveSessionService {
       user.id,
       this.sessionTracker,
       this.toolResolver.resolve(user.id),
-      this.devinWatcher.isEnabled() ? this.devinWatcher : undefined,
+      this.agentWatcher.isEnabled() ? this.agentWatcher : undefined,
     );
   }
 }

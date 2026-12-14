@@ -11,7 +11,7 @@ import {
   CodingAgentService,
   ListSessionsOptions,
   StartSessionInput,
-} from "./coding-agent.interface";
+} from "../coding-agent/coding-agent.interface";
 
 export const DEVIN_API_BASE = "https://api.devin.ai/v3/organizations";
 export const PUDING_TAG = "puding";

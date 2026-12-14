@@ -6,24 +6,24 @@ import {
   AgentSessionState,
   CodingAgentService,
 } from "./coding-agent.interface";
-import { ClientIntegration, sessionCard } from "./devin-card";
+import { ClientIntegration, sessionCard } from "./grok-card";
 import { DilemmaParser } from "./dilemma-parser.service";
 import { SpokenReader } from "./spoken-reader.service";
-import { spokenState } from "./tools/devin-tool.helpers";
+import { spokenState } from "./tools/grok-tool.helpers";
 
-export interface DevinSessionUpdate {
-  devinId: string;
+export interface AgentSessionUpdate {
+  agentId: string;
   state: AgentSessionState;
   /** System note for the voice model, sent when it is idle. */
   note: string;
   card: ClientIntegration;
 }
 
-export interface DevinUpdateSubscriber {
+export interface AgentUpdateSubscriber {
   readonly sessionId: string;
-  /** Updates come from this user's own Devin sessions only. */
+  /** Updates come from this user's own Grok sessions only. */
   readonly userId: string;
-  onDevinUpdate(update: DevinSessionUpdate): void;
+  onAgentUpdate(update: AgentSessionUpdate): void;
 }
 
 const NOTIFY_STATES = new Set<AgentSessionState>([
@@ -34,21 +34,21 @@ const NOTIFY_STATES = new Set<AgentSessionState>([
 ]);
 
 /**
- * Whether Devin voice tools (and updates) are enabled for this deployment.
+ * Whether Grok voice tools (and updates) are enabled for this deployment.
  */
-export function devinEnabled(
+export function grokEnabled(
   config: ConfigService,
   codingAgent: CodingAgentService,
 ): boolean {
   return (
     codingAgent.isConfigured() &&
-    (!config.isPreview() || config.isDevinEnabledInPreview())
+    (!config.isPreview() || config.isGrokEnabledInPreview())
   );
 }
 
 interface UserLoop {
   readonly userId: string;
-  readonly subscribers: Set<DevinUpdateSubscriber>;
+  readonly subscribers: Set<AgentUpdateSubscriber>;
   readonly lastStates: Map<string, AgentSessionState>;
   timer?: NodeJS.Timeout;
   seeded: boolean;
@@ -58,13 +58,13 @@ interface UserLoop {
 }
 
 /**
- * Polls each connected user's Puding-started Devin sessions with that user's
+ * Polls each connected user's Grok Build Cloud Agents with that user's
  * own key, and tells that user's voice sessions when one starts waiting,
  * finishes or stops. A user is only polled while they have a session open.
  */
 @Injectable()
-export class DevinWatcher implements OnModuleDestroy {
-  private readonly logger = new Logger(DevinWatcher.name);
+export class AgentWatcher implements OnModuleDestroy {
+  private readonly logger = new Logger(AgentWatcher.name);
   private readonly loops = new Map<string, UserLoop>();
 
   constructor(
@@ -76,12 +76,12 @@ export class DevinWatcher implements OnModuleDestroy {
     @Inject(ConnectionEvents) connectionEvents: ConnectionEvents,
   ) {
     connectionEvents.onChanged((userId, provider) => {
-      if (provider === "devin") this.forget(userId);
+      if (provider === "grok") this.forget(userId);
     });
   }
 
   isEnabled(): boolean {
-    return devinEnabled(this.config, this.codingAgent);
+    return grokEnabled(this.config, this.codingAgent);
   }
 
   /** Users currently being polled. */
@@ -93,13 +93,13 @@ export class DevinWatcher implements OnModuleDestroy {
    * Subscribes a voice session; its user is polled while someone listens.
    * Returns the unsubscribe function.
    */
-  subscribe(subscriber: DevinUpdateSubscriber): () => void {
+  subscribe(subscriber: AgentUpdateSubscriber): () => void {
     if (!this.isEnabled()) return () => undefined;
     let loop = this.loops.get(subscriber.userId);
     if (!loop) {
-      if (this.loops.size >= this.config.getDevinMaxWatchedUsers()) {
+      if (this.loops.size >= this.config.getGrokMaxWatchedUsers()) {
         this.logger.warn(
-          `Not watching Devin for user ${subscriber.userId}: ${this.loops.size} users already watched.`,
+          `Not watching Grok for user ${subscriber.userId}: ${this.loops.size} users already watched.`,
         );
         return () => undefined;
       }
@@ -115,11 +115,11 @@ export class DevinWatcher implements OnModuleDestroy {
     }
     loop.subscribers.add(subscriber);
     if (!loop.timer) {
-      this.logger.log(`Starting Devin polling for user ${loop.userId}.`);
+      this.logger.log(`Starting Grok polling for user ${loop.userId}.`);
       const userId = loop.userId;
       loop.timer = setInterval(
         () => void this.poll(userId),
-        this.config.getDevinPollIntervalMs(),
+        this.config.getGrokPollIntervalMs(),
       );
       void this.poll(userId);
     }
@@ -127,7 +127,7 @@ export class DevinWatcher implements OnModuleDestroy {
     return () => this.unsubscribe(subscribed, subscriber);
   }
 
-  /** Stops polling a user, e.g. after their Devin connection changed. */
+  /** Stops polling a user, e.g. after their Grok connection changed. */
   forget(userId: string): void {
     const loop = this.loops.get(userId);
     if (loop) this.stop(loop);
@@ -164,7 +164,7 @@ export class DevinWatcher implements OnModuleDestroy {
       }
     } catch (err) {
       this.logger.warn(
-        `Devin polling failed for user ${loop.userId}: ${err instanceof Error ? err.message : err}`,
+        `Grok polling failed for user ${loop.userId}: ${err instanceof Error ? err.message : err}`,
       );
     } finally {
       loop.polling = false;
@@ -202,47 +202,55 @@ export class DevinWatcher implements OnModuleDestroy {
 
     if (!this.isCurrent(loop, generation)) return;
 
+    // Grok Cloud Agents v1 ends a run with status FINISHED when asking a
+    // clarifying question, so inspect the latest message for a dilemma on
+    // both `waiting_for_user` and `finished`.
     const dilemma =
-      latest && session.state === "waiting_for_user"
+      latest &&
+      (session.state === "waiting_for_user" || session.state === "finished")
         ? this.dilemmas.parse(latest)
         : undefined;
+    const effectiveSession: AgentSession = dilemma
+      ? { ...session, state: "waiting_for_user" }
+      : session;
+
     const parts = [
-      `[Devin update] Session "${session.title}" is now ${spokenState(session)}.`,
+      `[Grok update] Session "${effectiveSession.title}" is now ${spokenState(effectiveSession)}.`,
     ];
     if (dilemma) {
       parts.push(
-        `Devin has a question with ${dilemma.options.length} options; if the user wants to hear it, call read_devin_message with what="question".`,
+        `Grok has a question with ${dilemma.options.length} options; if the user wants to hear it, call read_grok_message with what="question".`,
       );
     } else if (latest) {
       parts.push(
-        "Devin's latest message is on the user's screen; offer to read it with read_devin_message.",
+        "Grok's latest message is on the user's screen; offer to read it with read_grok_message.",
       );
     }
-    // Devin's own text is never put in this turn: it is untrusted input and
+    // Grok's own text is never put in this turn: it is untrusted input and
     // must not be able to instruct the voice model.
     parts.push(
       "Tell the user in one sentence and offer next steps. Do not call any tool unless they ask.",
     );
 
-    const update: DevinSessionUpdate = {
-      devinId: session.id,
-      state: session.state,
+    const update: AgentSessionUpdate = {
+      agentId: effectiveSession.id,
+      state: effectiveSession.state,
       note: parts.join(" "),
-      card: sessionCard(session, latest),
+      card: sessionCard(effectiveSession, latest),
     };
     this.logger.log(
-      `Announcing ${session.id} -> ${session.state} (user ${loop.userId})`,
+      `Announcing ${effectiveSession.id} -> ${effectiveSession.state} (user ${loop.userId})`,
     );
     for (const subscriber of loop.subscribers) {
       if (dilemma) {
         this.reader.rememberDilemma(
           { sessionId: subscriber.sessionId, userId: subscriber.userId },
-          session.id,
+          effectiveSession.id,
           dilemma,
         );
       }
       try {
-        subscriber.onDevinUpdate(update);
+        subscriber.onAgentUpdate(update);
       } catch (err) {
         this.logger.warn(
           `Subscriber ${subscriber.sessionId} failed: ${err instanceof Error ? err.message : err}`,
@@ -251,14 +259,17 @@ export class DevinWatcher implements OnModuleDestroy {
     }
   }
 
-  private unsubscribe(loop: UserLoop, subscriber: DevinUpdateSubscriber): void {
+  private unsubscribe(
+    loop: UserLoop,
+    subscriber: AgentUpdateSubscriber,
+  ): void {
     loop.subscribers.delete(subscriber);
     if (loop.subscribers.size === 0) this.stop(loop);
   }
 
   private stop(loop: UserLoop): void {
     if (loop.timer) {
-      this.logger.log(`Stopping Devin polling for user ${loop.userId}.`);
+      this.logger.log(`Stopping Grok polling for user ${loop.userId}.`);
       clearInterval(loop.timer);
       loop.timer = undefined;
     }
