@@ -7,18 +7,16 @@ import {
   ConnectionSummary,
 } from "../lib/backendApi";
 
-const DEVIN_SETTINGS_URL = "https://app.devin.ai/settings";
-const DEVIN_API_DOCS_URL = "https://docs.devin.ai/api-reference/overview";
+const GROK_API_DOCS_URL =
+  "https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints";
 
 const ERRORS: Record<string, string> = {
-  missing_fields: "Enter both the key and the organization ID.",
-  legacy_key:
-    "That's a legacy apk_ key. Create a cog_ Personal Access Token under Devin Settings → API → PATs.",
-  invalid_org: "The organization ID starts with org-.",
-  invalid_repo: "Repositories look like owner/repo.",
-  rejected: "Devin didn't accept this key for that organization.",
-  unreachable: "Couldn't reach Devin to check the key. Try again in a moment.",
-  disabled: "Devin is turned off on this Puding server.",
+  missing_key: "Enter your Grok Build API key.",
+  invalid_repo: "Repositories look like owner/repo or https://github.com/owner/repo.",
+  rejected: "Grok Build didn't accept this API key.",
+  unreachable:
+    "Couldn't reach Grok Build to check the key. Try again in a moment.",
+  disabled: "Grok Build is turned off on this Puding server.",
   read_only: "This server has no database, so keys can't be saved here.",
 };
 
@@ -29,23 +27,23 @@ function aliasesText(value: unknown): string {
     .join(", ");
 }
 
-export interface DevinKeyFormProps {
+export interface GrokKeyFormProps {
   connection?: ConnectionSummary;
   onSaved: (connection: ConnectionSummary) => void;
 }
 
-/** Pastes a Devin PAT and org ID; the backend checks them with Devin before saving. */
-export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
+/** Pastes a Grok Build API key; the backend validates it against Cloud Agents v1 before saving. */
+export function GrokKeyForm({ connection, onSaved }: GrokKeyFormProps) {
   const settings = connection?.source === "db" ? connection.settings : {};
   const [apiKey, setApiKey] = useState("");
-  const [orgId, setOrgId] = useState(
-    connection?.source === "db" ? (connection.accountLabel ?? "") : "",
-  );
   const [defaultRepo, setDefaultRepo] = useState(
     typeof settings.defaultRepo === "string" ? settings.defaultRepo : "",
   );
   const [repoAliases, setRepoAliases] = useState(
     aliasesText(settings.repoAliases),
+  );
+  const [defaultModel, setDefaultModel] = useState(
+    typeof settings.defaultModel === "string" ? settings.defaultModel : "",
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,10 +56,10 @@ export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
     setError(null);
     try {
       const saved = await backendRequest<ConnectionSummary>(
-        "/connections/devin",
+        "/connections/grok",
         {
           method: "PUT",
-          body: { apiKey, orgId, defaultRepo, repoAliases },
+          body: { apiKey, defaultRepo, repoAliases, defaultModel },
         },
       );
       setApiKey("");
@@ -69,7 +67,7 @@ export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
     } catch (err) {
       setError(
         (err instanceof BackendError && err.reason && ERRORS[err.reason]) ||
-          "Couldn't save the Devin key.",
+          "Couldn't save the Grok Build key.",
       );
     } finally {
       setSaving(false);
@@ -79,24 +77,13 @@ export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
   return (
     <form className="settings-form" onSubmit={submit}>
       <label className="settings-field">
-        <span>Personal Access Token</span>
+        <span>Grok Build API Key</span>
         <input
           type="password"
           autoComplete="off"
-          placeholder={keyHint ?? "cog_…"}
+          placeholder={keyHint ?? "Paste your Cloud Agents API key"}
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
-          required
-        />
-      </label>
-      <label className="settings-field">
-        <span>Organization ID</span>
-        <input
-          type="text"
-          autoComplete="off"
-          placeholder="org-…"
-          value={orgId}
-          onChange={(e) => setOrgId(e.target.value)}
           required
         />
       </label>
@@ -120,15 +107,21 @@ export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
           onChange={(e) => setRepoAliases(e.target.value)}
         />
       </label>
+      <label className="settings-field">
+        <span>Default model (optional)</span>
+        <input
+          type="text"
+          autoComplete="off"
+          placeholder="Leave blank for Grok Build's default"
+          value={defaultModel}
+          onChange={(e) => setDefaultModel(e.target.value)}
+        />
+      </label>
       <p className="connection-card-meta">
-        Where do I get these? In{" "}
-        <a href={DEVIN_SETTINGS_URL} target="_blank" rel="noreferrer">
-          Devin Settings
-        </a>{" "}
-        → API → PATs, create a <code>cog_</code> token; the organization ID (
-        <code>org-…</code>) is shown on the same page. See the{" "}
-        <a href={DEVIN_API_DOCS_URL} target="_blank" rel="noreferrer">
-          Devin API docs
+        Where do I get a key? Create a Cloud Agents API key in your Grok Build
+        dashboard. See the{" "}
+        <a href={GROK_API_DOCS_URL} target="_blank" rel="noreferrer">
+          Grok Build Cloud Agents API docs
         </a>
         .
       </p>
@@ -143,10 +136,10 @@ export function DevinKeyForm({ connection, onSaved }: DevinKeyFormProps) {
         disabled={saving}
       >
         {saving
-          ? "Checking with Devin…"
+          ? "Checking with Grok Build…"
           : connection?.source === "db"
             ? "Replace key"
-            : "Connect Devin"}
+            : "Connect Grok Build"}
       </button>
     </form>
   );

@@ -6,7 +6,7 @@ import { NotionModule } from "../notion/notion.module";
 import { SpotifyConnectController } from "../spotify/spotify-connect.controller";
 import { SpotifyModule } from "../spotify/spotify.module";
 import { ConnectionsController } from "./connections.controller";
-import { DevinConnectionService } from "./devin-connection.service";
+import { GrokConnectionService } from "./grok-connection.service";
 import { OAuthStateService } from "./oauth-state";
 
 @Module({
@@ -16,6 +16,6 @@ import { OAuthStateService } from "./oauth-state";
     SpotifyConnectController,
     ConnectionsController,
   ],
-  providers: [DevinConnectionService, OAuthStateService],
+  providers: [GrokConnectionService, OAuthStateService],
 })
 export class ConnectionsModule {}

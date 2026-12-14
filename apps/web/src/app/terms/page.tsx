@@ -17,7 +17,7 @@ export default function TermsPage() {
             revoked at any time.
           </p>
           <p className="connection-card-text">
-            Actions Puding takes in apps you connect (Notion, Spotify, Devin)
+            Actions Puding takes in apps you connect (Notion, Spotify, Grok Build)
             are taken on your behalf and under those services&apos; own terms.
           </p>
           <p className="connection-card-text">

@@ -22,10 +22,10 @@ import {
 } from "../credentials/credential.types";
 import { PudingUser } from "../users/user-directory";
 import {
-  DevinConnectionInput,
-  DevinConnectionService,
-  DevinKeyError,
-} from "./devin-connection.service";
+  GrokConnectionInput,
+  GrokConnectionService,
+  GrokKeyError,
+} from "./grok-connection.service";
 
 /** The signed-in user's own provider connections. */
 @Controller("connections")
@@ -33,20 +33,20 @@ import {
 export class ConnectionsController {
   constructor(
     @Inject(CredentialStore) private readonly credentials: CredentialStore,
-    @Inject(DevinConnectionService)
-    private readonly devin: DevinConnectionService,
+    @Inject(GrokConnectionService)
+    private readonly grok: GrokConnectionService,
   ) {}
 
-  /** Saves a Devin PAT after checking it against the Devin API. */
-  @Put("devin")
-  public async connectDevin(
+  /** Saves a Grok Build API key after checking it against the Cloud Agents API. */
+  @Put("grok")
+  public async connectGrok(
     @CurrentUser() user: PudingUser,
-    @Body() body: DevinConnectionInput | undefined,
+    @Body() body: GrokConnectionInput | undefined,
   ): Promise<ConnectionSummary> {
     try {
-      return await this.devin.connect(user.id, body ?? {});
+      return await this.grok.connect(user.id, body ?? {});
     } catch (error) {
-      if (error instanceof DevinKeyError) {
+      if (error instanceof GrokKeyError) {
         throw new BadRequestException({ reason: error.reason });
       }
       if (error instanceof ReadOnlyCredentialStoreError) {

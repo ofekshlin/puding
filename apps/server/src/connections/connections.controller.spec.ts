@@ -6,9 +6,9 @@ import {
 import { PudingUser } from "../users/user-directory";
 import { ConnectionsController } from "./connections.controller";
 import {
-  DevinConnectionService,
-  DevinKeyError,
-} from "./devin-connection.service";
+  GrokConnectionService,
+  GrokKeyError,
+} from "./grok-connection.service";
 
 const USER: PudingUser = {
   id: "u1",
@@ -22,26 +22,25 @@ describe("ConnectionsController", () => {
   const connect = jest.fn();
   const controller = new ConnectionsController(
     { delete: remove } as unknown as CredentialStore,
-    { connect } as unknown as DevinConnectionService,
+    { connect } as unknown as GrokConnectionService,
   );
 
   beforeEach(() => jest.clearAllMocks());
 
-  it("connects Devin for the signed-in user only", async () => {
-    connect.mockResolvedValue({ provider: "devin" });
-    await controller.connectDevin(USER, { apiKey: "cog_x", orgId: "org-1" });
+  it("connects Grok for the signed-in user only", async () => {
+    connect.mockResolvedValue({ provider: "grok" });
+    await controller.connectGrok(USER, { apiKey: "grok_x" });
     expect(connect).toHaveBeenCalledWith("u1", {
-      apiKey: "cog_x",
-      orgId: "org-1",
+      apiKey: "grok_x",
     });
   });
 
   it("turns a refused key into a 400 with its reason", async () => {
-    connect.mockRejectedValue(new DevinKeyError("legacy_key"));
-    await expect(controller.connectDevin(USER, {})).rejects.toMatchObject({
-      response: { reason: "legacy_key" },
+    connect.mockRejectedValue(new GrokKeyError("rejected"));
+    await expect(controller.connectGrok(USER, {})).rejects.toMatchObject({
+      response: { reason: "rejected" },
     });
-    await expect(controller.connectDevin(USER, undefined)).rejects.toThrow(
+    await expect(controller.connectGrok(USER, undefined)).rejects.toThrow(
       BadRequestException,
     );
   });

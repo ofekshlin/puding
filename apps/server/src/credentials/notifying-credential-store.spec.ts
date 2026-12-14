@@ -25,12 +25,12 @@ describe("NotifyingCredentialStore", () => {
       settings: {},
     });
     await store.delete("u1", "spotify");
-    await store.markError("u1", "devin", "bad key");
+    await store.markError("u1", "grok", "bad key");
 
     expect(listener.mock.calls).toEqual([
       ["u1", "notion", "saved"],
       ["u1", "spotify", "deleted"],
-      ["u1", "devin", "errored"],
+      ["u1", "grok", "errored"],
     ]);
   });
 
@@ -43,7 +43,7 @@ describe("NotifyingCredentialStore", () => {
     events.onChanged(listener);
 
     await expect(
-      new NotifyingCredentialStore(inner, events).delete("u1", "devin"),
+      new NotifyingCredentialStore(inner, events).delete("u1", "grok"),
     ).rejects.toThrow("read only");
     expect(listener).not.toHaveBeenCalled();
   });
