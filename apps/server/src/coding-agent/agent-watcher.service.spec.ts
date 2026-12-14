@@ -126,6 +126,25 @@ describe("AgentWatcher", () => {
     ).toHaveLength(2);
   });
 
+  it("does not mistake a numbered summary without a question mark for a dilemma", async () => {
+    watcher.subscribe(subscriber);
+    await flush();
+
+    agent.listSessions.mockResolvedValue([session("finished")]);
+    agent.getMessages.mockResolvedValue([
+      {
+        from: "agent",
+        text: "Here is what I changed:\n1. Updated auth.\n2. Added tests.",
+        at: 1,
+      },
+    ]);
+    await watcher.poll("u1");
+
+    const update = subscriber.onAgentUpdate.mock.calls[0][0];
+    expect(update.state).toBe("finished");
+    expect(update.note).not.toContain("has a question");
+  });
+
   it("polls on an interval only while someone is subscribed", async () => {
     const unsubscribe = watcher.subscribe(subscriber);
     await flush();

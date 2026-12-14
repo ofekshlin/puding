@@ -204,11 +204,18 @@ export class AgentWatcher implements OnModuleDestroy {
 
     // Grok Cloud Agents v1 ends a run with status FINISHED when asking a
     // clarifying question, so inspect the latest message for a dilemma on
-    // both `waiting_for_user` and `finished`.
-    const dilemma =
+    // both `waiting_for_user` and `finished`. On `finished`, require a
+    // question mark so numbered work summaries aren't mistaken for questions.
+    const parsedDilemma =
       latest &&
       (session.state === "waiting_for_user" || session.state === "finished")
         ? this.dilemmas.parse(latest)
+        : undefined;
+    const dilemma =
+      parsedDilemma &&
+      (session.state === "waiting_for_user" ||
+        parsedDilemma.question.includes("?"))
+        ? parsedDilemma
         : undefined;
     const effectiveSession: AgentSession = dilemma
       ? { ...session, state: "waiting_for_user" }
