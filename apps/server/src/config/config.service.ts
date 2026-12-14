@@ -38,6 +38,15 @@ export class ConfigService {
   private readonly devinEnabledInPreview: boolean;
   private readonly devinPollIntervalMs: number;
   private readonly devinMaxWatchedUsers: number;
+  private readonly grokApiKey?: string;
+  private readonly grokAgentsApiBase: string;
+  private readonly grokDefaultRepo?: string;
+  private readonly grokRepoAliases: Record<string, string>;
+  private readonly grokDefaultModel?: string;
+  private readonly grokMaxActiveAgents: number;
+  private readonly grokEnabledInPreview: boolean;
+  private readonly grokPollIntervalMs: number;
+  private readonly grokMaxWatchedUsers: number;
   private readonly maxSocketsPerUser: number;
   private readonly tavilyDailyLimitPerUser: number;
   private readonly databaseUrl?: string;
@@ -100,6 +109,28 @@ export class ConfigService {
     );
     this.devinMaxWatchedUsers = ConfigService.parsePositiveInt(
       process.env.DEVIN_MAX_WATCHED_USERS,
+      10,
+    );
+    this.grokApiKey = process.env.GROK_API_KEY || undefined;
+    this.grokAgentsApiBase = (
+      process.env.GROK_AGENTS_API_BASE || "https://api.cursor.com"
+    ).replace(/\/+$/, "");
+    this.grokDefaultRepo = process.env.GROK_DEFAULT_REPO || undefined;
+    this.grokRepoAliases = ConfigService.parseAliases(
+      process.env.GROK_REPO_ALIASES,
+    );
+    this.grokDefaultModel = process.env.GROK_DEFAULT_MODEL || undefined;
+    this.grokMaxActiveAgents = ConfigService.parsePositiveInt(
+      process.env.GROK_MAX_ACTIVE_AGENTS,
+      3,
+    );
+    this.grokEnabledInPreview = process.env.GROK_ENABLE_IN_PREVIEW === "true";
+    this.grokPollIntervalMs = Math.max(
+      ConfigService.parsePositiveInt(process.env.GROK_POLL_INTERVAL_MS, 20000),
+      5000,
+    );
+    this.grokMaxWatchedUsers = ConfigService.parsePositiveInt(
+      process.env.GROK_MAX_WATCHED_USERS,
       10,
     );
     this.maxSocketsPerUser = ConfigService.parsePositiveInt(
@@ -348,6 +379,42 @@ export class ConfigService {
    */
   public getDevinMaxWatchedUsers(): number {
     return this.devinMaxWatchedUsers;
+  }
+
+  public getGrokApiKey(): string | undefined {
+    return this.grokApiKey;
+  }
+
+  public getGrokAgentsApiBase(): string {
+    return this.grokAgentsApiBase;
+  }
+
+  public getGrokDefaultRepo(): string | undefined {
+    return this.grokDefaultRepo;
+  }
+
+  public getGrokRepoAliases(): Record<string, string> {
+    return this.grokRepoAliases;
+  }
+
+  public getGrokDefaultModel(): string | undefined {
+    return this.grokDefaultModel;
+  }
+
+  public getGrokMaxActiveAgents(): number {
+    return this.grokMaxActiveAgents;
+  }
+
+  public isGrokEnabledInPreview(): boolean {
+    return this.grokEnabledInPreview;
+  }
+
+  public getGrokPollIntervalMs(): number {
+    return this.grokPollIntervalMs;
+  }
+
+  public getGrokMaxWatchedUsers(): number {
+    return this.grokMaxWatchedUsers;
   }
 
   /**
