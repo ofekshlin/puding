@@ -10,7 +10,7 @@ import {
   Provider,
 } from "../lib/backendApi";
 import { ConnectionCard } from "./ConnectionCard";
-import { DevinKeyForm } from "./DevinKeyForm";
+import { GrokKeyForm } from "./GrokKeyForm";
 import { NotionTokenForm } from "./NotionTokenForm";
 import { SignedInUser, UserMenu } from "./UserMenu";
 
@@ -189,16 +189,16 @@ export function SettingsPanel({ user }: { user: SignedInUser }) {
             </p>
 
             <ConnectionCard
-              title="Devin"
-              description="Start and check Devin coding sessions by voice."
-              connection={connectionFor("devin")}
-              busy={busy === "devin"}
-              onDisconnect={() => disconnect("devin")}
+              title="Grok Build"
+              description="Start and check Grok Build cloud coding agents by voice."
+              connection={connectionFor("grok")}
+              busy={busy === "grok"}
+              onDisconnect={() => disconnect("grok")}
             >
-              <DevinKeyForm
-                key={connectionFor("devin")?.accountLabel ?? "new"}
-                connection={connectionFor("devin")}
-                onSaved={(c) => replaceConnection("devin", c)}
+              <GrokKeyForm
+                key={connectionFor("grok")?.accountLabel ?? "new"}
+                connection={connectionFor("grok")}
+                onSaved={(c) => replaceConnection("grok", c)}
               />
             </ConnectionCard>
 

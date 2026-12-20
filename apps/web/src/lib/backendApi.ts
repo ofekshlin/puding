@@ -17,7 +17,7 @@ export interface PudingUser {
   decidedAt?: string;
 }
 
-export type Provider = "spotify" | "notion" | "devin";
+export type Provider = "spotify" | "notion" | "grok";
 
 /** A connected provider as the backend reports it; never includes the secret. */
 export interface ConnectionSummary {
