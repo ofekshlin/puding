@@ -16,16 +16,16 @@ import { PlaySongTool } from "../spotify/tools/play-song.tool";
 import { QueueSongTool } from "../spotify/tools/queue-song.tool";
 import { AddSongToPlaylistTool } from "../spotify/tools/add-song-to-playlist.tool";
 import { ConfigService } from "../config/config.service";
-import { DevinModule } from "../devin/devin.module";
-import { CodingAgentService } from "../devin/coding-agent.interface";
-import { devinEnabled } from "../devin/devin-watcher.service";
-import { StartDevinSessionTool } from "../devin/tools/start-devin-session.tool";
-import { ListDevinSessionsTool } from "../devin/tools/list-devin-sessions.tool";
-import { GetDevinSessionTool } from "../devin/tools/get-devin-session.tool";
-import { MessageDevinSessionTool } from "../devin/tools/message-devin-session.tool";
-import { StopDevinSessionTool } from "../devin/tools/stop-devin-session.tool";
-import { ReadDevinMessageTool } from "../devin/tools/read-devin-message.tool";
-import { AnswerDevinQuestionTool } from "../devin/tools/answer-devin-question.tool";
+import { CodingAgentModule } from "../coding-agent/coding-agent.module";
+import { CodingAgentService } from "../coding-agent/coding-agent.interface";
+import { grokEnabled } from "../coding-agent/agent-watcher.service";
+import { StartGrokSessionTool } from "../coding-agent/tools/start-grok-session.tool";
+import { ListGrokSessionsTool } from "../coding-agent/tools/list-grok-sessions.tool";
+import { GetGrokSessionTool } from "../coding-agent/tools/get-grok-session.tool";
+import { MessageGrokSessionTool } from "../coding-agent/tools/message-grok-session.tool";
+import { StopGrokSessionTool } from "../coding-agent/tools/stop-grok-session.tool";
+import { ReadGrokMessageTool } from "../coding-agent/tools/read-grok-message.tool";
+import { AnswerGrokQuestionTool } from "../coding-agent/tools/answer-grok-question.tool";
 
 @Module({
   imports: [
@@ -33,7 +33,7 @@ import { AnswerDevinQuestionTool } from "../devin/tools/answer-devin-question.to
     NotionModule,
     SearchModule,
     SpotifyModule,
-    DevinModule,
+    CodingAgentModule,
   ],
   providers: [
     SessionToolResolver,
@@ -54,28 +54,28 @@ import { AnswerDevinQuestionTool } from "../devin/tools/answer-devin-question.to
         addToPlaylist: AddSongToPlaylistTool,
         config: ConfigService,
         codingAgent: CodingAgentService,
-        startDevin: StartDevinSessionTool,
-        listDevin: ListDevinSessionsTool,
-        getDevin: GetDevinSessionTool,
-        messageDevin: MessageDevinSessionTool,
-        stopDevin: StopDevinSessionTool,
-        readDevin: ReadDevinMessageTool,
-        answerDevin: AnswerDevinQuestionTool,
+        startGrok: StartGrokSessionTool,
+        listGrok: ListGrokSessionsTool,
+        getGrok: GetGrokSessionTool,
+        messageGrok: MessageGrokSessionTool,
+        stopGrok: StopGrokSessionTool,
+        readGrok: ReadGrokMessageTool,
+        answerGrok: AnswerGrokQuestionTool,
       ): GeminiTool[] => [
         read,
         create,
         write,
         search,
         ...(spotifyAuth.isConfigured() ? [play, queue, addToPlaylist] : []),
-        ...(devinEnabled(config, codingAgent)
+        ...(grokEnabled(config, codingAgent)
           ? [
-              startDevin,
-              listDevin,
-              getDevin,
-              messageDevin,
-              stopDevin,
-              readDevin,
-              answerDevin,
+              startGrok,
+              listGrok,
+              getGrok,
+              messageGrok,
+              stopGrok,
+              readGrok,
+              answerGrok,
             ]
           : []),
       ],
@@ -90,13 +90,13 @@ import { AnswerDevinQuestionTool } from "../devin/tools/answer-devin-question.to
         AddSongToPlaylistTool,
         ConfigService,
         CodingAgentService,
-        StartDevinSessionTool,
-        ListDevinSessionsTool,
-        GetDevinSessionTool,
-        MessageDevinSessionTool,
-        StopDevinSessionTool,
-        ReadDevinMessageTool,
-        AnswerDevinQuestionTool,
+        StartGrokSessionTool,
+        ListGrokSessionsTool,
+        GetGrokSessionTool,
+        MessageGrokSessionTool,
+        StopGrokSessionTool,
+        ReadGrokMessageTool,
+        AnswerGrokQuestionTool,
       ],
     },
   ],

@@ -10,7 +10,7 @@ describe("SessionToolResolver", () => {
     tool("search_web"),
     tool("play_song", "spotify"),
     tool("read_notion_page", "notion"),
-    tool("start_devin_session", "devin"),
+    tool("start_grok_session", "grok"),
   ];
   let credentials: jest.Mocked<CredentialStore>;
   let resolver: SessionToolResolver;
@@ -36,12 +36,12 @@ describe("SessionToolResolver", () => {
 
     expect(credentials.listConnected).toHaveBeenCalledWith("u1");
     expect(tools.map((t) => t.name)).toEqual(["search_web", "play_song"]);
-    expect(note).toContain("Notion and Devin are not connected");
+    expect(note).toContain("Notion and Grok are not connected");
   });
 
   it("adds no note when everything is connected", async () => {
     credentials.listConnected.mockResolvedValue(
-      (["spotify", "notion", "devin"] as const).map((provider) => ({
+      (["spotify", "notion", "grok"] as const).map((provider) => ({
         provider,
         kind: "static_token" as const,
         source: "env" as const,

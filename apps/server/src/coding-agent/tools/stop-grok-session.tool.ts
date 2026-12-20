@@ -4,22 +4,22 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { devinCard, sessionCard } from "../devin-card";
 import { CodingAgentService } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
+import { grokCard, sessionCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
-import { SESSION_ARG, unresolvedOutput } from "./devin-tool.helpers";
+import { SESSION_ARG, unresolvedOutput } from "./grok-tool.helpers";
 
 @Injectable()
-export class StopDevinSessionTool extends GeminiTool {
-  readonly name = "stop_devin_session";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class StopGrokSessionTool extends GeminiTool {
+  readonly name = "stop_grok_session";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Permanently stops a Devin session. Call first with confirmed=false to get a read-back, read it to the user, and call again with confirmed=true only after they agree. This cannot be undone.",
+      "Cancels any active run and archives a Grok session. Call first with confirmed=false to get a read-back, read it to the user, and call again with confirmed=true only after they agree.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -53,9 +53,9 @@ export class StopDevinSessionTool extends GeminiTool {
     const { session } = result;
 
     if (args.confirmed !== true) {
-      const readBack = `Stop the Devin session "${session.title}"? This can't be undone.`;
+      const readBack = `Stop and archive the Grok session "${session.title}"?`;
       return {
-        clientIntegration: devinCard({
+        clientIntegration: grokCard({
           kind: "confirm",
           action: "stop",
           readBack,

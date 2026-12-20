@@ -46,6 +46,11 @@ describe("SessionResolver", () => {
     expect(agent.getSession).toHaveBeenCalledWith("u1", "devin-dark");
   });
 
+  it("resolves recency phrases including 'the latest Grok agent'", async () => {
+    const result = await resolver.resolve(ctxA, "the latest Grok agent");
+    expect(result).toEqual({ status: "resolved", session: login });
+  });
+
   it("resolves 'it' to the focused session of the same conversation only", async () => {
     resolver.setFocus(ctxA, darkMode);
 

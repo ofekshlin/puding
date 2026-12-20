@@ -3,7 +3,7 @@ import { CredentialStore } from "../credentials/credential-store";
 import {
   AgentNotConnectedError,
   CodingAgentError,
-} from "../devin/coding-agent.interface";
+} from "./coding-agent.interface";
 import { GrokAgentService } from "./grok-agent.service";
 
 function makeConfig(overrides: Partial<Record<string, unknown>> = {}) {

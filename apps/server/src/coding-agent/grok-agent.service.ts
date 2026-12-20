@@ -12,7 +12,7 @@ import {
   CodingAgentService,
   ListSessionsOptions,
   StartSessionInput,
-} from "../devin/coding-agent.interface";
+} from "./coding-agent.interface";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const DEFAULT_LIST_LIMIT = 20;

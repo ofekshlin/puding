@@ -4,11 +4,11 @@ import {
   ToolContext,
   requireUserId,
 } from "../../gemini/gemini-tool.interface";
-import { devinCard } from "../devin-card";
 import { AgentSession, CodingAgentService } from "../coding-agent.interface";
-import { DEVIN_TOOL_INSTRUCTIONS } from "../devin-instructions";
+import { grokCard } from "../grok-card";
+import { GROK_TOOL_INSTRUCTIONS } from "../grok-instructions";
 import { SessionResolver } from "../session-resolver.service";
-import { spokenState } from "./devin-tool.helpers";
+import { spokenState } from "./grok-tool.helpers";
 
 type ListFilter = "active" | "needs_me" | "all";
 
@@ -23,15 +23,15 @@ const FILTERS: Record<ListFilter, (s: AgentSession) => boolean> = {
 };
 
 @Injectable()
-export class ListDevinSessionsTool extends GeminiTool {
-  readonly name = "list_devin_sessions";
-  readonly requires = "devin" as const;
-  readonly instructions = DEVIN_TOOL_INSTRUCTIONS;
+export class ListGrokSessionsTool extends GeminiTool {
+  readonly name = "list_grok_sessions";
+  readonly requires = "grok" as const;
+  readonly instructions = GROK_TOOL_INSTRUCTIONS;
 
   readonly declaration = {
     name: this.name,
     description:
-      "Lists the user's Devin sessions started from Puding, newest first, numbered so the user can say 'the second one'.",
+      "Lists the user's Grok Build Cloud Agent sessions, newest first, numbered so the user can say 'the second one'.",
     parameters: {
       type: "OBJECT",
       properties: {
@@ -73,7 +73,7 @@ export class ListDevinSessionsTool extends GeminiTool {
     this.resolver.rememberList(context, sessions);
 
     return {
-      clientIntegration: devinCard({
+      clientIntegration: grokCard({
         kind: "list",
         filter,
         sessions: sessions.map((s, i) => ({
