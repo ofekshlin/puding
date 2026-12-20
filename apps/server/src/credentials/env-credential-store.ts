@@ -121,6 +121,25 @@ export class EnvCredentialStore extends CredentialStore {
           accountLabel: orgId,
         };
       }
+      case "grok": {
+        const apiKey = this.config.getGrokApiKey();
+        const allowedHere =
+          !this.config.isPreview() || this.config.isGrokEnabledInPreview();
+        if (!apiKey || !allowedHere) return null;
+        const settings: Record<string, unknown> = {
+          defaultRepo: this.config.getGrokDefaultRepo(),
+          repoAliases: this.config.getGrokRepoAliases(),
+        };
+        const defaultModel = this.config.getGrokDefaultModel();
+        if (defaultModel) settings.defaultModel = defaultModel;
+        return {
+          provider,
+          kind: "static_token",
+          secret: { apiKey },
+          settings,
+          accountLabel: "Server Grok Build key",
+        };
+      }
     }
   }
 }
