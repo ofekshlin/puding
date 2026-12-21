@@ -46,19 +46,19 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const objectUrlRef = useRef<string | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
 
   const stopAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current = null;
-    }
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
+    if (sourceRef.current) {
+      sourceRef.current.onended = null;
+      try {
+        sourceRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      sourceRef.current.disconnect();
+      sourceRef.current = null;
     }
     setPreviewKey(null);
   };
@@ -67,7 +67,11 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
     backendRequest<ProfileOptionsResponse>("/me/profile/options")
       .then(setOptions)
       .catch(() => setError("Couldn't load voice options."));
-    return () => stopAudio();
+    return () => {
+      stopAudio();
+      void audioCtxRef.current?.close();
+      audioCtxRef.current = null;
+    };
   }, []);
 
   const maxLen = options?.maxPersonalityPromptLength ?? 500;
@@ -94,22 +98,42 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
     stopAudio();
     setError(null);
     setLoadingPreviewKey(key);
+
+    // Unlock AudioContext synchronously during the user gesture so Safari allows playback after fetch.
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+
     try {
       const blob = await backendBlobRequest("/me/profile/preview", {
         method: "POST",
         body: payload,
       });
-      const url = URL.createObjectURL(blob);
-      objectUrlRef.current = url;
-      const audio = new Audio(url);
-      audioRef.current = audio;
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(ctx.destination);
+      sourceRef.current = source;
       setPreviewKey(key);
-      audio.onended = () => stopAudio();
-      audio.onerror = () => {
-        stopAudio();
-        setError("Couldn't play the voice preview.");
+      source.onended = () => {
+        if (sourceRef.current === source) {
+          sourceRef.current = null;
+          setPreviewKey(null);
+        }
       };
-      await audio.play();
+      source.start(0);
     } catch (err) {
       stopAudio();
       setError(
