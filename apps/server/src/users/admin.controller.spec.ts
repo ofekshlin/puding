@@ -84,6 +84,24 @@ describe("AdminController", () => {
     expect(forget).toHaveBeenCalledWith(friend.id);
   });
 
+  it("omits user voice/personality profile from admin responses", async () => {
+    const friend = await newUser("private-prompt");
+    await users.updateProfile(friend.id, {
+      voiceName: "Aoede",
+      defaultLanguage: "en",
+      personalityPrompt: "Keep this personal prompt private.",
+    });
+
+    const listed = (await controller.list("pending")).users.find(
+      (u) => u.id === friend.id,
+    );
+    expect(listed).toBeDefined();
+    expect("profile" in (listed as object)).toBe(false);
+
+    const approved = await controller.approve(admin, friend.id);
+    expect("profile" in (approved as object)).toBe(false);
+  });
+
   it("refuses to reject an admin or an unknown user", async () => {
     await expect(controller.reject(admin, admin.id)).rejects.toThrow(
       BadRequestException,

@@ -19,6 +19,14 @@ import { PudingUser, UserDirectory, UserStatus } from "./user-directory";
 
 const STATUSES: readonly UserStatus[] = ["pending", "approved", "rejected"];
 
+type AdminUserView = Omit<PudingUser, "profile">;
+
+function toAdminView(user: PudingUser): AdminUserView {
+  const { profile: _profile, ...rest } = user;
+  void _profile;
+  return rest;
+}
+
 @Controller("admin/users")
 @UseGuards(UserGuard, AdminGuard)
 export class AdminController {
@@ -32,18 +40,19 @@ export class AdminController {
   @Get()
   public async list(
     @Query("status") status?: string,
-  ): Promise<{ users: PudingUser[] }> {
+  ): Promise<{ users: AdminUserView[] }> {
     if (status && !STATUSES.includes(status as UserStatus)) {
       throw new BadRequestException({ reason: "invalid_status" });
     }
-    return { users: await this.users.list(status as UserStatus | undefined) };
+    const list = await this.users.list(status as UserStatus | undefined);
+    return { users: list.map(toAdminView) };
   }
 
   @Post(":id/approve")
   public approve(
     @CurrentUser() admin: PudingUser,
     @Param("id") id: string,
-  ): Promise<PudingUser> {
+  ): Promise<AdminUserView> {
     return this.decide(admin, id, "approved");
   }
 
@@ -52,7 +61,7 @@ export class AdminController {
   public reject(
     @CurrentUser() admin: PudingUser,
     @Param("id") id: string,
-  ): Promise<PudingUser> {
+  ): Promise<AdminUserView> {
     return this.decide(admin, id, "rejected");
   }
 
@@ -60,7 +69,7 @@ export class AdminController {
     admin: PudingUser,
     id: string,
     status: UserStatus,
-  ): Promise<PudingUser> {
+  ): Promise<AdminUserView> {
     const target = await this.users.findById(id);
     if (!target) throw new NotFoundException({ reason: "unknown_user" });
     if (
@@ -80,6 +89,6 @@ export class AdminController {
     if (status === "rejected" && target.status === "approved") {
       this.events.revoked(id);
     }
-    return updated;
+    return toAdminView(updated);
   }
 }
