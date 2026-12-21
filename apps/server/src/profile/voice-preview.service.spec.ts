@@ -149,6 +149,44 @@ describe("VoicePreviewService", () => {
     expect(FakeSocket.instances).toHaveLength(0);
   });
 
+  it("rejects and does not cache when Gemini closes mid-stream before turnComplete", async () => {
+    const profile = {
+      voiceName: "Charon",
+      defaultLanguage: "en",
+      personalityPrompt: null,
+    };
+
+    const p1 = service.synthesize("u1", profile);
+    await Promise.resolve();
+    const ws1 = FakeSocket.instances[FakeSocket.instances.length - 1];
+    ws1.emit("open");
+    ws1.emit("message", Buffer.from(JSON.stringify({ setupComplete: {} })));
+    ws1.emit(
+      "message",
+      Buffer.from(
+        JSON.stringify({
+          serverContent: {
+            modelTurn: {
+              parts: [
+                { inlineData: { data: Buffer.from([1, 2]).toString("base64") } },
+              ],
+            },
+          },
+        }),
+      ),
+    );
+    ws1.emit("close");
+    await expect(p1).rejects.toThrow(ServiceUnavailableException);
+
+    // Retry must not hit a cached truncated clip
+    const p2 = service.synthesize("u2", profile);
+    await Promise.resolve();
+    drivePreviewSocket(Buffer.from([9, 8, 7, 6]));
+    const wav = await p2;
+    expect(wav.subarray(44)).toEqual(Buffer.from([9, 8, 7, 6]));
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
   it("returns 503 when GEMINI_API_KEY is missing or the preview times out", async () => {
     getGeminiApiKey.mockReturnValueOnce("");
     await expect(

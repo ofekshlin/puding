@@ -180,15 +180,11 @@ export class VoicePreviewService {
 
       ws.on("close", () => {
         if (!settled) {
-          if (totalBytes > 0) {
-            finish(() => resolve(Buffer.concat(chunks)));
-          } else {
-            finish(() =>
-              reject(
-                new ServiceUnavailableException({ reason: "preview_failed" }),
-              ),
-            );
-          }
+          finish(() =>
+            reject(
+              new ServiceUnavailableException({ reason: "preview_failed" }),
+            ),
+          );
         }
       });
     });
