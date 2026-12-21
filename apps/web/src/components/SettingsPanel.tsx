@@ -8,10 +8,12 @@ import {
   BackendError,
   ConnectionSummary,
   Provider,
+  UserProfile,
 } from "../lib/backendApi";
 import { ConnectionCard } from "./ConnectionCard";
 import { GrokKeyForm } from "./GrokKeyForm";
 import { NotionTokenForm } from "./NotionTokenForm";
+import { ProfileForm } from "./ProfileForm";
 import { SignedInUser, UserMenu } from "./UserMenu";
 
 interface SpotifySlots {
@@ -81,6 +83,9 @@ export function SettingsPanel({ user }: { user: SignedInUser }) {
           ],
         },
     );
+
+  const replaceProfile = (profile: UserProfile) =>
+    setMe((current) => current && { ...current, profile });
 
   const disconnect = async (provider: Provider) => {
     setBusy(provider);
@@ -183,6 +188,16 @@ export function SettingsPanel({ user }: { user: SignedInUser }) {
 
         {approved && (
           <>
+            <ProfileForm
+              key={
+                me?.profile
+                  ? `${me.profile.voiceName}:${me.profile.defaultLanguage}:${me.profile.personalityPrompt ?? ""}`
+                  : "default"
+              }
+              profile={me?.profile}
+              onSaved={replaceProfile}
+            />
+
             <p className="account-text">
               Each app is connected to your account only. Web search is shared
               and always on.
