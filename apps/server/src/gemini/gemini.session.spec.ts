@@ -139,3 +139,101 @@ describe("GeminiSession system notes", () => {
     expect(unsubscribe).toHaveBeenCalled();
   });
 });
+
+describe("GeminiSession profile setup", () => {
+  beforeEach(() => {
+    FakeSocket.instances = [];
+  });
+
+  function createSession(
+    profile: {
+      voiceName: string;
+      defaultLanguage: string;
+      personalityPrompt: string | null;
+    },
+    tools: any[] = [],
+  ) {
+    const client = new FakeSocket();
+    const session = new GeminiSession(
+      client as any,
+      "key",
+      "conv",
+      "user-1",
+      { updateTokens: jest.fn() } as any,
+      tools,
+      undefined,
+      profile,
+    );
+    const gemini = FakeSocket.instances[1];
+    gemini.emit("open");
+    return { session, gemini };
+  }
+
+  it("enforces server-side voiceName even if the client sends a different speechConfig", () => {
+    const { session, gemini } = createSession({
+      voiceName: "Aoede",
+      defaultLanguage: "auto",
+      personalityPrompt: null,
+    });
+
+    session.sendSetup({
+      model: "models/gemini-3.1-flash-live-preview",
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } },
+        },
+      },
+      systemInstruction: "You are Puding.",
+    });
+
+    const setup = gemini.sent[0].setup;
+    expect(setup.generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: "Aoede" } },
+    });
+    const text: string = setup.systemInstruction.parts[0].text;
+    expect(text).toBe("You are Puding.");
+  });
+
+  it("layers base identity, tool instructions, default language, and delimited personality in order", () => {
+    const tool = {
+      name: "grok_start",
+      declaration: { name: "grok_start" },
+      instructions: "Always ask for confirmation before starting Grok.",
+      execute: jest.fn(),
+    };
+    const { session, gemini } = createSession(
+      {
+        voiceName: "Kore",
+        defaultLanguage: "he",
+        personalityPrompt: "Speak like a calm pirate.",
+      },
+      [tool],
+    );
+
+    session.sendSetup({
+      model: "models/gemini-3.1-flash-live-preview",
+      systemInstruction: "You are Puding.",
+    });
+
+    const setup = gemini.sent[0].setup;
+    expect(setup.generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+    });
+    const text: string = setup.systemInstruction.parts[0].text;
+    const baseIdx = text.indexOf("You are Puding.");
+    const toolIdx = text.indexOf(
+      "Always ask for confirmation before starting Grok.",
+    );
+    const langIdx = text.indexOf("Default reply language: Hebrew.");
+    const personalityIdx = text.indexOf("<user_personality>");
+    const promptIdx = text.indexOf("Speak like a calm pirate.");
+
+    expect(baseIdx).toBeGreaterThanOrEqual(0);
+    expect(toolIdx).toBeGreaterThan(baseIdx);
+    expect(langIdx).toBeGreaterThan(toolIdx);
+    expect(personalityIdx).toBeGreaterThan(langIdx);
+    expect(promptIdx).toBeGreaterThan(personalityIdx);
+    expect(text).toContain("</user_personality>");
+  });
+});

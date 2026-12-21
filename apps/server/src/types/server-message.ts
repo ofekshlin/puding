@@ -29,6 +29,10 @@ export type ServerMessage =
       provider: "spotify" | "notion" | "grok";
     }
   | {
+      /** The user's voice/language/personality profile changed; reconnect to apply. */
+      type: "profile_changed";
+    }
+  | {
       /** Sent before closing: the user already has `limit` sockets open. */
       type: "too_many_sessions";
       limit: number;

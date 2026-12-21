@@ -9,6 +9,7 @@ import { SessionTracker } from "../session/session-tracker.interface";
 import { SessionToolResolver } from "./session-tool-resolver";
 import { AgentWatcher } from "../coding-agent/agent-watcher.service";
 import { PudingUser } from "../users/user-directory";
+import { resolveUserProfile } from "../profile/voice-catalog";
 
 @Injectable()
 export class GeminiService extends LiveSessionService {
@@ -48,6 +49,7 @@ export class GeminiService extends LiveSessionService {
       this.sessionTracker,
       this.toolResolver.resolve(user.id),
       this.agentWatcher.isEnabled() ? this.agentWatcher : undefined,
+      resolveUserProfile(user.profile),
     );
   }
 }
