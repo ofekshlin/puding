@@ -22,6 +22,7 @@ import { AuthFailureReason, AuthService } from "../auth/auth.service";
 import { UserAccessEvents } from "../auth/user-access-events";
 import { ConnectionEvents } from "../credentials/connection-events";
 import { Provider } from "../credentials/credential.types";
+import { ProfileEvents } from "../profile/profile-events";
 
 /** Lets the "unauthorized" message reach the client before the close frame. */
 const UNAUTHORIZED_CLOSE_DELAY_MS = 250;
@@ -40,12 +41,29 @@ export class ProxyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(UserAccessEvents) accessEvents: UserAccessEvents,
     @Inject(ConnectionEvents) connectionEvents: ConnectionEvents,
+    @Inject(ProfileEvents) profileEvents: ProfileEvents,
   ) {
     accessEvents.onRevoked((userId) => this.disconnectUser(userId));
     accessEvents.onDeleted((userId) => this.closeDeletedUser(userId));
     connectionEvents.onChanged((userId, provider, change) => {
       if (change !== "errored") this.reconnectUser(userId, provider);
     });
+    profileEvents.onChanged((userId) => this.reconnectUserForProfile(userId));
+  }
+
+  /**
+   * A session's voice and system instruction are fixed at setup, so a profile
+   * change closes the user's sockets and the client reconnects with the new profile.
+   */
+  public reconnectUserForProfile(userId: string): void {
+    for (const [client, owner] of this.clientUsers) {
+      if (owner !== userId) continue;
+      this.send(client, { type: "profile_changed" });
+      setTimeout(
+        () => client.close(1012, "Profile changed"),
+        UNAUTHORIZED_CLOSE_DELAY_MS,
+      );
+    }
   }
 
   /**

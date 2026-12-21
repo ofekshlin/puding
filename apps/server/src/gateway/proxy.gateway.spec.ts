@@ -1,4 +1,5 @@
 import { ConnectionEvents } from "../credentials/connection-events";
+import { ProfileEvents } from "../profile/profile-events";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ProxyGateway } from "./proxy.gateway";
 import {
@@ -22,6 +23,7 @@ describe("ProxyGateway (Unit)", () => {
   let mockSessionTracker: jest.Mocked<SessionTracker>;
   let mockAuthService: jest.Mocked<AuthService>;
   let connectionEvents: ConnectionEvents;
+  let profileEvents: ProfileEvents;
 
   beforeEach(async () => {
     mockLiveSession = {
@@ -59,6 +61,7 @@ describe("ProxyGateway (Unit)", () => {
       providers: [
         ProxyGateway,
         ConnectionEvents,
+        ProfileEvents,
         {
           provide: LiveSessionService,
           useValue: mockLiveSessionService,
@@ -81,6 +84,7 @@ describe("ProxyGateway (Unit)", () => {
 
     gateway = module.get<ProxyGateway>(ProxyGateway);
     connectionEvents = module.get(ConnectionEvents);
+    profileEvents = module.get(ProfileEvents);
   });
 
   it("should create a session for the authenticated user", async () => {
@@ -397,6 +401,27 @@ describe("ProxyGateway (Unit)", () => {
       connectionEvents.changed(LOCAL_USER.id, "spotify", "errored");
       jest.runAllTimers();
       expect(mine.close).not.toHaveBeenCalled();
+    });
+
+    it("asks only that user's sockets to reconnect when their profile changes", async () => {
+      const mine = openSocket();
+      const theirs = openSocket();
+      await gateway.handleConnection(mine, mockReq);
+      mockAuthService.authenticate.mockResolvedValueOnce({
+        ok: true,
+        user: { ...LOCAL_USER, id: "someone-else" },
+      });
+      await gateway.handleConnection(theirs, mockReq);
+
+      profileEvents.changed(LOCAL_USER.id);
+      jest.runAllTimers();
+
+      expect(mine.send).toHaveBeenCalledWith(
+        JSON.stringify({ type: "profile_changed" }),
+      );
+      expect(mine.close).toHaveBeenCalledWith(1012, "Profile changed");
+      expect(theirs.send).not.toHaveBeenCalled();
+      expect(theirs.close).not.toHaveBeenCalled();
     });
   });
 });

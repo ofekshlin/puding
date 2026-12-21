@@ -14,6 +14,12 @@ import {
   AgentSessionUpdate,
   AgentUpdateSubscriber,
 } from "../coding-agent/agent-watcher.service";
+import { UserProfile } from "../profile/profile.types";
+import { DEFAULT_USER_PROFILE } from "../profile/voice-catalog";
+import {
+  buildProfileInstructions,
+  buildSpeechConfig,
+} from "../profile/profile-prompt";
 
 /** Source of proactive Grok coding-agent updates for a voice session. */
 export interface AgentUpdateSource {
@@ -63,6 +69,7 @@ export class GeminiSession implements LiveSession, AgentUpdateSubscriber {
     private readonly sessionTracker: SessionTracker,
     toolsSource: GeminiTool[] | Promise<ResolvedSessionTools>,
     agentUpdates?: AgentUpdateSource,
+    private readonly profile: UserProfile = DEFAULT_USER_PROFILE,
   ) {
     this.logger = new Logger(`${GeminiSession.name}[${sessionId}]`);
     if (Array.isArray(toolsSource)) {
@@ -233,7 +240,7 @@ export class GeminiSession implements LiveSession, AgentUpdateSubscriber {
           responseModalities: config.generationConfig?.responseModalities || [
             "AUDIO",
           ],
-          speechConfig: config.generationConfig?.speechConfig,
+          speechConfig: buildSpeechConfig(this.profile),
         },
         systemInstruction: this.buildSystemInstruction(
           config.systemInstruction,
@@ -255,8 +262,10 @@ export class GeminiSession implements LiveSession, AgentUpdateSubscriber {
   }
 
   /**
-   * Appends the server-owned instructions of the registered tools to the
-   * client's system instruction, so a stale client cannot drop them.
+   * Assembles the system instruction in precedence order:
+   * 1. Base Puding identity (from client)
+   * 2. Server-owned tool instructions & connection notes
+   * 3. Profile default-language directive & delimited personality pre-prompt
    */
   private buildSystemInstruction(
     clientInstruction?: string,
@@ -268,7 +277,13 @@ export class GeminiSession implements LiveSession, AgentUpdateSubscriber {
           .filter((text): text is string => Boolean(text)),
       ),
     ];
-    const text = [clientInstruction, ...toolInstructions, this.toolNote]
+    const profileInstructions = buildProfileInstructions(this.profile);
+    const text = [
+      clientInstruction,
+      ...toolInstructions,
+      this.toolNote,
+      ...profileInstructions,
+    ]
       .filter(Boolean)
       .join("\n\n");
     return text ? { parts: [{ text }] } : undefined;

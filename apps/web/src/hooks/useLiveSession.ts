@@ -144,6 +144,7 @@ export function useLiveSession({
     let rejected = false;
     let rejectReason: string | undefined;
     let connectionsChanged = false;
+    let profileChanged = false;
     let accountDeleted = false;
 
     ws.onopen = () => {
@@ -175,6 +176,8 @@ export function useLiveSession({
           rejectReason = msg.reason;
         } else if (msg.type === "connections_changed") {
           connectionsChanged = true;
+        } else if (msg.type === "profile_changed") {
+          profileChanged = true;
         } else if (msg.type === "account_deleted") {
           accountDeleted = true;
         } else if (msg.type === "too_many_sessions") {
@@ -315,6 +318,12 @@ export function useLiveSession({
         reconnectOnFocusRef.current = true;
       } else if (connectionsChanged) {
         addLog("Your connected services changed, reconnecting...");
+        void connectRef.current?.();
+      } else if (profileChanged && document.hidden) {
+        addLog("Your voice profile changed; reconnecting when you return.");
+        reconnectOnFocusRef.current = true;
+      } else if (profileChanged) {
+        addLog("Your voice profile changed, reconnecting...");
         void connectRef.current?.();
       } else if (
         authEnabled &&
