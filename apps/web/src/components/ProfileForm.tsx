@@ -99,20 +99,20 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
     setError(null);
     setLoadingPreviewKey(key);
 
-    // Unlock AudioContext synchronously during the user gesture so Safari allows playback after fetch.
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
-      audioCtxRef.current = new AudioCtx();
-    }
-    const ctx = audioCtxRef.current;
-    if (ctx.state === "suspended") {
-      void ctx.resume();
-    }
-
     try {
+      // Unlock AudioContext synchronously during the user gesture so Safari allows playback after fetch.
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume();
+      }
+
       const blob = await backendBlobRequest("/me/profile/preview", {
         method: "POST",
         body: payload,
