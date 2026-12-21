@@ -38,6 +38,9 @@ export const users = pgTable("users", {
   decidedBy: uuid("decided_by").references((): AnyPgColumn => users.id, {
     onDelete: "set null",
   }),
+  voiceName: text("voice_name"),
+  defaultLanguage: text("default_language"),
+  personalityPrompt: text("personality_prompt"),
 });
 
 export const connections = pgTable(

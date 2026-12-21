@@ -1,6 +1,8 @@
 import { desc, eq } from "drizzle-orm";
 import { isUuid, type Database } from "../database/database";
 import { users } from "../database/schema";
+import { UserProfileUpdate } from "../profile/profile.types";
+import { resolveUserProfile } from "../profile/voice-catalog";
 import {
   GoogleProfile,
   NewUserDefaults,
@@ -24,6 +26,11 @@ function toUser(row: UserRow): PudingUser {
     requestedAt: row.requestedAt?.toISOString(),
     createdAt: row.createdAt.toISOString(),
     decidedAt: row.decidedAt?.toISOString(),
+    profile: resolveUserProfile({
+      voiceName: row.voiceName,
+      defaultLanguage: row.defaultLanguage,
+      personalityPrompt: row.personalityPrompt,
+    }),
   };
 }
 
@@ -101,6 +108,23 @@ export class PostgresUserDirectory extends UserDirectory {
     const [row] = await this.db
       .update(users)
       .set({ requestNote: note, requestedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return row ? toUser(row) : null;
+  }
+
+  public async updateProfile(
+    id: string,
+    patch: UserProfileUpdate,
+  ): Promise<PudingUser | null> {
+    if (!isUuid(id)) return null;
+    const [row] = await this.db
+      .update(users)
+      .set({
+        voiceName: patch.voiceName,
+        defaultLanguage: patch.defaultLanguage,
+        personalityPrompt: patch.personalityPrompt,
+      })
       .where(eq(users.id, id))
       .returning();
     return row ? toUser(row) : null;
