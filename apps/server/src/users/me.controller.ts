@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -7,6 +8,7 @@ import {
   HttpCode,
   Inject,
   Post,
+  Put,
   ServiceUnavailableException,
   UseGuards,
 } from "@nestjs/common";
@@ -16,12 +18,23 @@ import { AllowPending, CurrentUser, UserGuard } from "../auth/user.guard";
 import { SignupMode } from "../config/config.service";
 import { CredentialStore } from "../credentials/credential-store";
 import { ConnectionSummary } from "../credentials/credential.types";
+import { ProfileEvents } from "../profile/profile-events";
+import {
+  ProfileOptionsResponse,
+  UserProfile,
+} from "../profile/profile.types";
+import {
+  getProfileOptions,
+  resolveUserProfile,
+  validateProfileUpdate,
+} from "../profile/voice-catalog";
 import { SignupPolicy } from "./signup-policy";
 import { PudingUser, UserDirectory } from "./user-directory";
 
 export const MAX_REQUEST_NOTE_LENGTH = 500;
 
 export interface MeResponse extends PudingUser {
+  profile: UserProfile;
   connections: ConnectionSummary[];
   signupMode: SignupMode;
   /** Admins only: access requests waiting for a decision. */
@@ -37,9 +50,10 @@ export class MeController {
     @Inject(SignupPolicy) private readonly policy: SignupPolicy,
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(UserAccessEvents) private readonly events: UserAccessEvents,
+    @Inject(ProfileEvents) private readonly profileEvents: ProfileEvents,
   ) {}
 
-  /** The signed-in user, their status, and (once approved) their connections. */
+  /** The signed-in user, their status, profile, and (once approved) their connections. */
   @Get()
   @AllowPending({ rejected: true })
   public async getMe(@CurrentUser() user: PudingUser): Promise<MeResponse> {
@@ -49,6 +63,7 @@ export class MeController {
         : [];
     const me: MeResponse = {
       ...user,
+      profile: resolveUserProfile(user.profile),
       connections,
       signupMode: this.policy.getMode(),
     };
@@ -56,6 +71,31 @@ export class MeController {
       me.pendingRequests = (await this.users.list("pending")).length;
     }
     return me;
+  }
+
+  /** Curated voice and language options for the per-user profile form. */
+  @Get("profile/options")
+  public getProfileOptions(): ProfileOptionsResponse {
+    return getProfileOptions();
+  }
+
+  /** Updates the user's fixed voice, default language, and optional personality prompt. */
+  @Put("profile")
+  public async updateProfile(
+    @CurrentUser() user: PudingUser,
+    @Body() body: unknown,
+  ): Promise<UserProfile> {
+    const validated = validateProfileUpdate(body);
+    if (!validated.ok) {
+      throw new BadRequestException({ reason: validated.reason });
+    }
+    const updated = await this.users.updateProfile(user.id, validated.value);
+    if (!updated) {
+      throw new ServiceUnavailableException({ reason: "no_database" });
+    }
+    this.auth.forget(user.id);
+    this.profileEvents.changed(user.id);
+    return resolveUserProfile(updated.profile);
   }
 
   /** A pending user asks an admin for access (only in `request` mode). */
@@ -80,7 +120,12 @@ export class MeController {
       throw new ServiceUnavailableException({ reason: "no_database" });
     }
     this.auth.forget(updated.id);
-    return { ...updated, connections: [], signupMode: this.policy.getMode() };
+    return {
+      ...updated,
+      profile: resolveUserProfile(updated.profile),
+      connections: [],
+      signupMode: this.policy.getMode(),
+    };
   }
 
   /** Deletes the account and every connection; live sockets are told to sign out. */

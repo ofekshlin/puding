@@ -1,7 +1,17 @@
-import { ConflictException, ServiceUnavailableException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
 import { UserAccessEvents } from "../auth/user-access-events";
 import { CredentialStore } from "../credentials/credential-store";
+import { ProfileEvents } from "../profile/profile-events";
+import {
+  CURATED_LANGUAGES,
+  CURATED_VOICES,
+  DEFAULT_USER_PROFILE,
+} from "../profile/voice-catalog";
 import { LOCAL_USER } from "./env-user-directory";
 import { MeController } from "./me.controller";
 import { SignupPolicy } from "./signup-policy";
@@ -23,11 +33,15 @@ describe("MeController", () => {
   const users = {
     list: jest.fn().mockResolvedValue([PENDING, PENDING]),
     recordAccessRequest: jest.fn(),
+    updateProfile: jest.fn(),
     delete: jest.fn(),
   };
   const forget = jest.fn();
   const events = { deleted: jest.fn() } as unknown as UserAccessEvents & {
     deleted: jest.Mock;
+  };
+  const profileEvents = { changed: jest.fn() } as unknown as ProfileEvents & {
+    changed: jest.Mock;
   };
   let mode = "request";
   const controller = new MeController(
@@ -36,6 +50,7 @@ describe("MeController", () => {
     { getMode: () => mode } as unknown as SignupPolicy,
     { forget } as unknown as AuthService,
     events,
+    profileEvents,
   );
 
   beforeEach(() => {
@@ -111,6 +126,61 @@ describe("MeController", () => {
     expect(users.delete).toHaveBeenCalledWith("u1");
     expect(forget).toHaveBeenCalledWith("u1");
     expect(events.deleted).toHaveBeenCalledWith("u1");
+  });
+
+  it("returns curated profile options", () => {
+    expect(controller.getProfileOptions()).toEqual({
+      voices: CURATED_VOICES,
+      languages: CURATED_LANGUAGES,
+      defaults: DEFAULT_USER_PROFILE,
+      maxPersonalityPromptLength: 500,
+    });
+  });
+
+  it("updates the profile, drops cached auth, and notifies live sessions", async () => {
+    const savedProfile = {
+      voiceName: "Aoede",
+      defaultLanguage: "he",
+      personalityPrompt: "Keep replies warm.",
+    };
+    users.updateProfile.mockResolvedValue({
+      ...LOCAL_USER,
+      id: "u1",
+      profile: savedProfile,
+    });
+
+    const result = await controller.updateProfile(
+      { ...LOCAL_USER, id: "u1" },
+      {
+        voiceName: "Aoede",
+        defaultLanguage: "he",
+        personalityPrompt: "  Keep replies warm.  ",
+      },
+    );
+    expect(result).toEqual(savedProfile);
+    expect(users.updateProfile).toHaveBeenCalledWith("u1", savedProfile);
+    expect(forget).toHaveBeenCalledWith("u1");
+    expect(profileEvents.changed).toHaveBeenCalledWith("u1");
+  });
+
+  it("rejects invalid profile payloads with 400 and no-DB with 503", async () => {
+    await expect(
+      controller.updateProfile(LOCAL_USER, {
+        voiceName: "FreeTextVoice",
+        defaultLanguage: "en",
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(users.updateProfile).not.toHaveBeenCalled();
+
+    users.updateProfile.mockResolvedValue(null);
+    await expect(
+      controller.updateProfile(LOCAL_USER, {
+        voiceName: "Kore",
+        defaultLanguage: "en",
+        personalityPrompt: null,
+      }),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect(profileEvents.changed).not.toHaveBeenCalled();
   });
 
   it("reports when there is no stored account to delete", async () => {

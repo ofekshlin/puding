@@ -1,3 +1,5 @@
+import { UserProfile, UserProfileUpdate } from "../profile/profile.types";
+
 export type UserRole = "user" | "admin";
 export type UserStatus = "pending" | "approved" | "rejected";
 
@@ -14,6 +16,8 @@ export interface PudingUser {
   requestedAt?: string;
   createdAt?: string;
   decidedAt?: string;
+  /** Per-user voice, default language, and optional personality pre-prompt. */
+  profile?: UserProfile;
 }
 
 /** An access change; passing `decidedBy` records it as an admin decision. */
@@ -64,6 +68,12 @@ export abstract class UserDirectory {
   abstract recordAccessRequest(
     id: string,
     note: string | null,
+  ): Promise<PudingUser | null>;
+
+  /** Updates the user's voice/language/personality profile; null when not stored. */
+  abstract updateProfile(
+    id: string,
+    patch: UserProfileUpdate,
   ): Promise<PudingUser | null>;
 
   /** Deletes the account and (by cascade) its connections; false when not stored. */

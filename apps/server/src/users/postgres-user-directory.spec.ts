@@ -70,6 +70,37 @@ describe("PostgresUserDirectory", () => {
     expect(await users.recordAccessRequest("local", null)).toBeNull();
   });
 
+  it("updates and persists the user's voice, language, and personality profile", async () => {
+    const user = await users.upsertFromGoogle(
+      { googleSub: "g-prof", email: "profile@example.com" },
+      { role: "user", status: "approved" },
+    );
+    expect(user.profile).toEqual({
+      voiceName: "Puck",
+      defaultLanguage: "auto",
+      personalityPrompt: null,
+    });
+
+    const updated = await users.updateProfile(user.id, {
+      voiceName: "Aoede",
+      defaultLanguage: "he",
+      personalityPrompt: "Friendly and concise.",
+    });
+    expect(updated?.profile).toEqual({
+      voiceName: "Aoede",
+      defaultLanguage: "he",
+      personalityPrompt: "Friendly and concise.",
+    });
+    expect((await users.findById(user.id))?.profile).toEqual(updated?.profile);
+    expect(
+      await users.updateProfile("local", {
+        voiceName: "Kore",
+        defaultLanguage: "en",
+        personalityPrompt: null,
+      }),
+    ).toBeNull();
+  });
+
   it("deletes stored accounts and nothing else", async () => {
     const user = await users.upsertFromGoogle(
       { googleSub: "g-del", email: "gone@example.com" },

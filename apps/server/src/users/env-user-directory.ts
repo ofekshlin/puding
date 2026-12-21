@@ -1,3 +1,4 @@
+import { DEFAULT_USER_PROFILE } from "../profile/voice-catalog";
 import {
   GoogleProfile,
   NewUserDefaults,
@@ -12,6 +13,7 @@ export const LOCAL_USER: Readonly<PudingUser> = Object.freeze({
   name: "Local developer",
   role: "admin",
   status: "approved",
+  profile: DEFAULT_USER_PROFILE,
 });
 
 /**
@@ -53,6 +55,10 @@ export class EnvUserDirectory extends UserDirectory {
   }
 
   public async recordAccessRequest(): Promise<PudingUser | null> {
+    return null;
+  }
+
+  public async updateProfile(): Promise<PudingUser | null> {
     return null;
   }
 

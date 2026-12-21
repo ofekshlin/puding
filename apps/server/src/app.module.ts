@@ -10,11 +10,13 @@ import { HealthModule } from "./health/health.module";
 import { DatabaseModule } from "./database/database.module";
 import { UsersModule } from "./users/users.module";
 import { ConnectionsModule } from "./connections/connections.module";
+import { ProfileModule } from "./profile/profile.module";
 
 @Module({
   imports: [
     ConfigModule,
     DatabaseModule,
+    ProfileModule,
     GeminiModule,
     GatewayModule,
     SessionModule,
