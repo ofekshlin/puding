@@ -25,7 +25,7 @@ export function buildProfileInstructions(profile: UserProfile): string[] {
     const lang = getCuratedLanguage(profile.defaultLanguage);
     if (lang?.instructionName) {
       parts.push(
-        `Default reply language: ${lang.instructionName}. Reply in ${lang.instructionName} unless the user explicitly speaks or asks in another language.`,
+        `Default reply language: ${lang.instructionName}. Always reply in ${lang.instructionName} unless the user explicitly asks you to switch languages.`,
       );
     }
   }
