@@ -5,11 +5,13 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Inject,
   Post,
   Put,
   ServiceUnavailableException,
+  StreamableFile,
   UseGuards,
 } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
@@ -19,6 +21,7 @@ import { SignupMode } from "../config/config.service";
 import { CredentialStore } from "../credentials/credential-store";
 import { ConnectionSummary } from "../credentials/credential.types";
 import { ProfileEvents } from "../profile/profile-events";
+import { VoicePreviewService } from "../profile/voice-preview.service";
 import {
   ProfileOptionsResponse,
   UserProfile,
@@ -51,6 +54,8 @@ export class MeController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(UserAccessEvents) private readonly events: UserAccessEvents,
     @Inject(ProfileEvents) private readonly profileEvents: ProfileEvents,
+    @Inject(VoicePreviewService)
+    private readonly voicePreview: VoicePreviewService,
   ) {}
 
   /** The signed-in user, their status, profile, and (once approved) their connections. */
@@ -96,6 +101,21 @@ export class MeController {
     this.auth.forget(user.id);
     this.profileEvents.changed(user.id);
     return resolveUserProfile(updated.profile);
+  }
+
+  @Post("profile/preview")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  public async previewProfile(
+    @CurrentUser() user: PudingUser,
+    @Body() body: unknown,
+  ): Promise<StreamableFile> {
+    const validated = validateProfileUpdate(body);
+    if (!validated.ok) {
+      throw new BadRequestException({ reason: validated.reason });
+    }
+    const wav = await this.voicePreview.synthesize(user.id, validated.value);
+    return new StreamableFile(wav, { type: "audio/wav" });
   }
 
   /** A pending user asks an admin for access (only in `request` mode). */

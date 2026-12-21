@@ -2,11 +2,13 @@ import {
   BadRequestException,
   ConflictException,
   ServiceUnavailableException,
+  StreamableFile,
 } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
 import { UserAccessEvents } from "../auth/user-access-events";
 import { CredentialStore } from "../credentials/credential-store";
 import { ProfileEvents } from "../profile/profile-events";
+import { VoicePreviewService } from "../profile/voice-preview.service";
 import {
   CURATED_LANGUAGES,
   CURATED_VOICES,
@@ -43,6 +45,9 @@ describe("MeController", () => {
   const profileEvents = { changed: jest.fn() } as unknown as ProfileEvents & {
     changed: jest.Mock;
   };
+  const voicePreview = {
+    synthesize: jest.fn().mockResolvedValue(Buffer.from("RIFFtest")),
+  } as unknown as VoicePreviewService & { synthesize: jest.Mock };
   let mode = "request";
   const controller = new MeController(
     { listConnected } as unknown as CredentialStore,
@@ -51,6 +56,7 @@ describe("MeController", () => {
     { forget } as unknown as AuthService,
     events,
     profileEvents,
+    voicePreview,
   );
 
   beforeEach(() => {
@@ -181,6 +187,28 @@ describe("MeController", () => {
       }),
     ).rejects.toThrow(ServiceUnavailableException);
     expect(profileEvents.changed).not.toHaveBeenCalled();
+  });
+
+  it("synthesizes a WAV preview for valid profile payloads and rejects invalid ones", async () => {
+    await expect(
+      controller.previewProfile(LOCAL_USER, {
+        voiceName: "NotAVoice",
+        defaultLanguage: "en",
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(voicePreview.synthesize).not.toHaveBeenCalled();
+
+    const file = await controller.previewProfile(LOCAL_USER, {
+      voiceName: "Aoede",
+      defaultLanguage: "en",
+      personalityPrompt: null,
+    });
+    expect(file).toBeInstanceOf(StreamableFile);
+    expect(voicePreview.synthesize).toHaveBeenCalledWith(LOCAL_USER.id, {
+      voiceName: "Aoede",
+      defaultLanguage: "en",
+      personalityPrompt: null,
+    });
   });
 
   it("reports when there is no stored account to delete", async () => {
